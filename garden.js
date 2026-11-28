@@ -346,7 +346,7 @@
       food: 3,
       seeds: 3,
       water: 3,
-      skyMode: "auto", // "auto" or explicit sky key
+      skyMode: "auto",
       rain: false,
       dayOffset: 0,
       lastDayKey: today,
@@ -402,7 +402,6 @@
         ? merged.activePets.filter((id) => validIds.has(id))
         : [merged.unlockedPets[0]];
 
-      // Smoothly migrate fresh unplayed old starter ("earl_grey") -> Calico ("crumpet")
       if (
         merged.unlockedPets.length === 1 &&
         merged.unlockedPets[0] === "earl_grey" &&
@@ -442,7 +441,7 @@
   let offCtx = null;
   const runtimePets = {};
   const shootingStar = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, cooldown: 4 };
-  const callouts = []; // max 3 calm plant word bubbles
+  const callouts = [];
   let calloutCooldown = 2.0;
 
   let gameSubOpen = false;
@@ -466,6 +465,8 @@
 
   function getEffectiveTimeOfDay() {
     if (state.skyMode && state.skyMode !== "auto") return state.skyMode;
+    // Mirror manual Night Mode selection cleanly into the Tea Garden
+    if (App().getThemeMode && App().getThemeMode() === "night") return "night";
     const hr = new Date().getHours();
     if (hr >= 5 && hr <= 6) return "dawn";
     if (hr >= 7 && hr <= 9) return "sunrise";
@@ -560,6 +561,7 @@
     if (App().registerGardenBridge) {
       App().registerGardenBridge({
         setActive,
+        syncTheme: updateWeatherLabel,
         syncMaxCats: () => {
           const cap = getMaxActiveCats();
           if (state.activePets.length > cap) {
@@ -598,6 +600,7 @@
         resetState: () => {
           localStorage.removeItem(STORAGE_KEY);
           state = createDefaultState();
+          callouts.length = 0;
           syncRuntimePets();
           renderResourceBar();
           updateWeatherLabel();
@@ -703,9 +706,10 @@
   function pruneExpiredFlowers() {
     const now = virtualNowMs(state.dayOffset);
     let expired = 0;
-    state.plots = state.plots.map((pl) => {
+    state.plots = state.plots.map((pl, idx) => {
       if (pl && pl.type === "flower" && now >= pl.expiresAtMs) {
         expired += 1;
+        removeCalloutForPlot(idx);
         return null;
       }
       return pl;
@@ -717,12 +721,10 @@
   function clampPetToWalkable(rp) {
     if (!Art() || !Art().WALK_BOUNDS) return;
     const B = Art().WALK_BOUNDS;
-    // Allow bridge zone (x: 122..168, y: 144..166) or main meadow/porch
     const onBridge = rp.x >= 120 && rp.x <= 174 && rp.y >= 142 && rp.y <= 166;
     if (!onBridge) {
       rp.x = Math.max(B.minX, Math.min(B.maxX, rp.x));
       rp.y = Math.max(B.minY, Math.min(B.maxY, rp.y));
-      // Keep out of cottage interior/roof above porch deck!
       if (rp.x > B.porchMinX && rp.y < B.porchMinY) {
         rp.y = B.porchMinY;
       }
@@ -865,6 +867,12 @@
     }
   }
 
+  function removeCalloutForPlot(plotIdx) {
+    for (let i = callouts.length - 1; i >= 0; i--) {
+      if (callouts[i].plotIdx === plotIdx) callouts.splice(i, 1);
+    }
+  }
+
   function updateFlowerCallouts(dt) {
     for (let i = callouts.length - 1; i >= 0; i--) {
       const b = callouts[i];
@@ -884,18 +892,27 @@
     calloutCooldown -= dt;
     if (calloutCooldown > 0) return;
 
-    calloutCooldown = 3.8 + Math.random() * 3.0;
+    calloutCooldown = 3.6 + Math.random() * 2.8;
     const G = Art().GRID;
+    const { sliceW } = getViewportSliceMetrics();
     const activeSlots = new Set(callouts.map((c) => c.plotIdx));
-    const flowerIndices = [];
+    const visibleCandidates = [];
+    const allCandidates = [];
+
     state.plots.forEach((pl, idx) => {
-      if (pl && pl.type === "flower" && !activeSlots.has(idx)) {
-        flowerIndices.push(idx);
+      if (!pl || pl.type !== "flower" || activeSlots.has(idx)) return;
+      const col = idx % G.cols;
+      const fx = G.x0 + col * G.cw + 14;
+      allCandidates.push(idx);
+      if (fx >= camX + 24 && fx <= camX + sliceW - 24) {
+        visibleCandidates.push(idx);
       }
     });
-    if (!flowerIndices.length) return;
 
-    const chosenIdx = flowerIndices[Math.floor(Math.random() * flowerIndices.length)];
+    const pool = visibleCandidates.length ? visibleCandidates : allCandidates;
+    if (!pool.length) return;
+
+    const chosenIdx = pool[Math.floor(Math.random() * pool.length)];
     const pl = state.plots[chosenIdx];
     const col = chosenIdx % G.cols;
     const row = Math.floor(chosenIdx / G.cols);
@@ -1095,6 +1112,21 @@
     const wx = camX + ((clientX - rect.left) / Math.max(1, rect.width)) * sliceW;
     const wy = ((clientY - rect.top) / Math.max(1, rect.height)) * Art().WORLD_H;
 
+    // 1. Check floating Word-Calling Plant bubbles
+    const hitBubble = callouts.find(
+      (b) => Math.abs(wx - b.x) <= 44 && wy >= b.y - 26 && wy <= b.y - 2
+    );
+    if (hitBubble) {
+      const pl = state.plots[hitBubble.plotIdx];
+      if (pl && pl.type === "flower") {
+        const wordObj = (App().getWords ? App().getWords() : []).find((w) => w.id === pl.wordId);
+        if (wordObj && App().playAudio) App().playAudio(wordObj.wordAudio, null, wordObj.word);
+        openPlotDrawer(hitBubble.plotIdx);
+        return;
+      }
+    }
+
+    // 2. Check Shooting Star
     if (shootingStar.active && Math.hypot(wx - shootingStar.x, wy - shootingStar.y) < 28) {
       shootingStar.active = false;
       shootingStar.cooldown = 7;
@@ -1109,12 +1141,14 @@
       return;
     }
 
+    // 3. Check Messes
     const messIdx = state.messes.findIndex((m) => Math.hypot(wx - m.x, wy - m.y) < 16);
     if (messIdx >= 0) {
       sweepMessAt(messIdx);
       return;
     }
 
+    // 4. Check Cats
     const petHits = Object.values(runtimePets)
       .filter((p) => Math.abs(wx - p.x) < 18 && wy >= p.y - 24 && wy <= p.y + 8)
       .sort((a, b) => b.y - a.y);
@@ -1124,6 +1158,7 @@
       return;
     }
 
+    // 5. Check 9x4 Meadow Grid
     const G = Art().GRID;
     if (wx >= G.x0 && wx < G.x0 + G.cols * G.cw && wy >= G.y0 && wy < G.y0 + G.rows * G.ch) {
       const col = Math.floor((wx - G.x0) / G.cw);
@@ -1283,6 +1318,7 @@
       });
       $("clearPlotBtn").onclick = () => {
         state.plots[idx] = null;
+        removeCalloutForPlot(idx);
         saveState();
         closeGardenDrawer();
       };
@@ -1704,7 +1740,7 @@
     setTimeout(renderFrame, 30);
   }
 
-  // ---------------- TAB 3 (CENTER): GAMES HUB, DIFFICULTIES & 5 GAMES ----------------
+  // ---------------- TAB 3 (CENTER): GAMES HUB, DIFFICULTIES & MISTAKE DIFF ----------------
   function updateGameBadges() {
     const dg = state.dailyGames || {};
     const setTag = (id, claimed) => {
@@ -1880,7 +1916,52 @@
     return { html: esc(sentence), found: false };
   }
 
+  function buildSpellingDiffHtml(guessRaw, targetRaw) {
+    const g = (guessRaw || "").trim().toLowerCase();
+    const t = (targetRaw || "").trim().toLowerCase();
+    const n = g.length;
+    const m = t.length;
+
+    const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = 0; i <= n; i++) dp[i][0] = i;
+    for (let j = 0; j <= m; j++) dp[0][j] = j;
+
+    for (let i = 1; i <= n; i++) {
+      for (let j = 1; j <= m; j++) {
+        if (g[i - 1] === t[j - 1]) {
+          dp[i][j] = dp[i - 1][j - 1];
+        } else {
+          dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1]);
+        }
+      }
+    }
+
+    const cells = [];
+    let i = n;
+    let j = m;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && g[i - 1] === t[j - 1]) {
+        cells.push(`<span class="spell-ch ok">${esc(t[j - 1])}</span>`);
+        i -= 1;
+        j -= 1;
+      } else if (i > 0 && j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) {
+        cells.push(`<span class="spell-ch bad" title="Typed ${esc(g[i - 1])}">${esc(g[i - 1])}</span>`);
+        i -= 1;
+        j -= 1;
+      } else if (j > 0 && dp[i][j] === dp[i][j - 1] + 1) {
+        cells.push(`<span class="spell-ch miss" title="Missing ${esc(t[j - 1])}">${esc(t[j - 1])}</span>`);
+        j -= 1;
+      } else {
+        cells.push(`<span class="spell-ch bad" title="Extra ${esc(g[i - 1])}">${esc(g[i - 1])}</span>`);
+        i -= 1;
+      }
+    }
+
+    return `<div class="spell-diff-row">${cells.reverse().join("")}</div>`;
+  }
+
   function startMiniGame(mode) {
+    if (App().pausePodcast) App().pausePodcast();
     const all = App().getWords ? App().getWords() : [];
     const diff = (state.gamePrefs && state.gamePrefs.diff) || "core";
     const targetQ = diff === "easy" ? 6 : diff === "hard" ? 10 : 8;
@@ -1900,7 +1981,6 @@
       if (pool.length < 4) pool = all.filter((w) => w.ex);
     }
 
-    // Difficulty flavor on pool selection
     if (diff === "easy") {
       const shortOnes = pool.filter((w) => w.word.length <= 12);
       if (shortOnes.length >= targetQ) pool = shortOnes;
@@ -1947,6 +2027,7 @@
       score: 0,
       combo: 0,
       answered: false,
+      lastSpellGuess: "",
     };
 
     renderGameQuestion();
@@ -1966,7 +2047,6 @@
     const item = g.items[g.idx];
     const nextItem = g.items[g.idx + 1];
 
-    // Preload current + next question audio immediately BEFORE clicking answer!
     if (App().preloadAudio) {
       const urls = [item.wordAudio, item.exAudio];
       if (nextItem) urls.push(nextItem.wordAudio, nextItem.exAudio);
@@ -1974,6 +2054,7 @@
     }
 
     g.answered = false;
+    g.lastSpellGuess = "";
     $("gameModalProg").textContent = `${g.idx + 1}/${total}`;
     $("gameModalBar").style.width = `${Math.round((g.idx / total) * 100)}%`;
     const comboEl = $("gameModalCombo");
@@ -2123,12 +2204,14 @@
     const inputEl = $("spellInput");
     const submitSpelling = () => {
       if (activeGame.answered) return;
-      const guess = (inputEl.value || "").trim().toLowerCase();
+      const guess = (inputEl.value || "").trim();
       if (!guess) return;
       activeGame.answered = true;
+      activeGame.lastSpellGuess = guess;
       inputEl.disabled = true;
       $("spellCheckBtn").disabled = true;
-      const ok = guess === item.word.trim().toLowerCase();
+      const ok = guess.toLowerCase() === item.word.trim().toLowerCase();
+      inputEl.classList.add(ok ? "correct" : "wrong");
       handleQuestionScore(ok, item, body, () => {
         if (item.exAudio && App().playAudio) App().playAudio(item.exAudio, null, item.ex);
       });
@@ -2157,14 +2240,29 @@
     });
   }
 
+  // Smart chunking capped to <= 8 bubbles so Sentence Builder stays crisp on mobile
   function makeSentenceChunks(sentence) {
     const words = (sentence || "").trim().split(/\s+/);
     if (words.length <= 7) return words;
-    const chunks = [];
+
+    let chunks = [];
     for (let i = 0; i < words.length; ) {
       const take = words.length - i > 3 && words[i].length <= 4 ? 2 : 1;
       chunks.push(words.slice(i, i + take).join(" "));
       i += take;
+    }
+
+    while (chunks.length > 8) {
+      let bestIdx = 0;
+      let bestLen = Infinity;
+      for (let i = 0; i < chunks.length - 1; i++) {
+        const pairLen = chunks[i].length + chunks[i + 1].length;
+        if (pairLen < bestLen) {
+          bestLen = pairLen;
+          bestIdx = i;
+        }
+      }
+      chunks.splice(bestIdx, 2, `${chunks[bestIdx]} ${chunks[bestIdx + 1]}`);
     }
     return chunks;
   }
@@ -2235,6 +2333,16 @@
       activeGame.answered = true;
       const built = placed.map((c) => c.text).join(" ").trim();
       const ok = built === item.ex.trim();
+
+      const trayEl = $("spTray");
+      trayEl.classList.add(ok ? "correct" : "wrong");
+      trayEl.querySelectorAll(".sp-bubble").forEach((b, pos) => {
+        b.classList.remove("placed");
+        const isPosMatch = ok || (placed[pos] && placed[pos].text === chunks[pos]);
+        b.classList.add(isPosMatch ? "correct" : "wrong");
+        b.disabled = true;
+      });
+
       $("spResetBtn").disabled = true;
       $("spCheckBtn").disabled = true;
       handleQuestionScore(ok, item, body, () => {
@@ -2257,17 +2365,28 @@
     }
 
     const fb = $("qFeedback");
-    fb.classList.remove("hidden");
+    fb.classList.remove("hidden", "correct", "wrong");
+    fb.classList.add(ok ? "correct" : "wrong");
 
-    // Sentence Builder shows direct clean answer!
     if (activeGame.mode === "sentence") {
-      fb.innerHTML = `
-        <strong>${ok ? "✅ Perfect sentence!" : "✅ Answer:"}</strong>
-        <div style="font-weight:700;margin-top:4px;color:var(--ink);">${esc(item.ex)}</div>
-      `;
+      fb.innerHTML = ok
+        ? `<strong>✅ Perfect sentence!</strong><div style="font-weight:700;margin-top:4px;color:var(--ink);">${esc(item.ex)}</div>`
+        : `<strong>❌ Out of order (red bubbles are misplaced)</strong>
+           <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Correct sentence:</div>
+           <div style="font-weight:800;margin-top:2px;color:var(--ink);">${esc(item.ex)}</div>`;
+    } else if (activeGame.mode === "spell") {
+      const diffHtml = !ok ? buildSpellingDiffHtml(activeGame.lastSpellGuess, item.word) : "";
+      fb.innerHTML = ok
+        ? `<strong>✅ Exact spelling!</strong>
+           <div><b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
+           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}`
+        : `<strong>❌ Not quite — check red/missing letters:</strong>
+           ${diffHtml}
+           <div>Correct: <b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
+           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}`;
     } else {
       fb.innerHTML = `
-        <strong>${ok ? "✅ Spot on!" : "✅ Answer:"}</strong>
+        <strong>${ok ? "✅ Spot on!" : "❌ Not quite — Answer:"}</strong>
         <div><b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
         ${item.para ? `<div style="font-size:0.78rem;color:var(--accent-ink);margin-top:2px;">⇄ ${esc(item.para)}</div>` : ""}
         ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}
@@ -2390,7 +2509,6 @@
     if ($("gardenFullscreenBtn")) $("gardenFullscreenBtn").onclick = () => toggleFullscreen(true);
     if ($("exitFullscreenBtn")) $("exitFullscreenBtn").onclick = () => toggleFullscreen(false);
 
-    // Center Tab 3 Games Scope & Difficulty
     const glRow = $("gameLevelRow");
     if (glRow) {
       glRow.querySelectorAll("[data-glvl]").forEach((btn) => {
