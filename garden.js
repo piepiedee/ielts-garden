@@ -1,6 +1,10 @@
 /* ==========================================================================
+<<<<<<< HEAD
    garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v2.3)
    Zero-Reflow 60fps Canvas · Multi-Touch Safe · >=70% Daily Bonus · Unique Quizzes
+=======
+   garden.js — Tea Garden AI (Calico Starter, Seasons, Word Bubbles) & Games Hub
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -185,7 +189,7 @@
         "Blinked one sky-blue eye and one amber eye at the pond frog.",
         "Demands spotless flagstones—cheers loudly when you sweep messes!",
         "Looked extra snowy during winter snowfall along the cottage roof.",
-        "Gracefully supervised your Band 7.5 Spelling Challenge.",
+        "Gracefully supervised your Band 8.0+ Hard Spelling Challenge.",
         "Prefers the softest spot beside the warm leaded window at night.",
       ],
     },
@@ -224,6 +228,7 @@
     { key: "camellia", ico: "🌺", name: "Tea Camellia" },
   ];
 
+<<<<<<< HEAD
   // Rich Rotating Daily Missions Pool (3 balanced missions picked per day!)
   const MISSION_POOL = [
     {
@@ -338,6 +343,8 @@
     },
   ];
 
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
   const ACHIEVEMENTS = [
     {
       id: "first_bloom",
@@ -379,7 +386,7 @@
       id: "spelling_ace",
       ico: "⌨️",
       title: "Spelling Bee Ace",
-      desc: "Score 75%+ in the dedicated Spelling Challenge.",
+      desc: "Score 70%+ in the dedicated Spelling Challenge.",
       rewardText: "+3 ❤️ +2 🐟",
       check: (s) => (s.stats.spellAces || 0) >= 1,
       grant: (s) => { s.hearts += 3; s.food += 2; },
@@ -403,12 +410,12 @@
       grant: (s) => { s.hearts += 2; s.food += 2; },
     },
     {
-      id: "daily_sweep_master",
-      ico: "🫖",
-      title: "Daily Sweep Master",
-      desc: "Complete & claim all 3 Daily Missions in a single day.",
+      id: "hard_band8",
+      ico: "🔥",
+      title: "Band 8.0+ Challenger",
+      desc: "Complete any game on 🔥 Band 8.0+ Hard mode.",
       rewardText: "+4 ❤️ +3 🌱",
-      check: (s) => (s.stats.sweepsCompleted || 0) >= 1,
+      check: (s) => (s.stats.hardWins || 0) >= 1,
       grant: (s) => { s.hearts += 4; s.seeds += 3; },
     },
   ];
@@ -424,38 +431,6 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
-  }
-
-  function hashDaySeed(dayKey) {
-    let h = 2166136261;
-    for (let i = 0; i < dayKey.length; i++) {
-      h ^= dayKey.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function pickDailyMissionIds(dayKey) {
-    const seed = hashDaySeed(dayKey);
-    const gGame = MISSION_POOL.filter((m) => m.group === "game");
-    const gMem = MISSION_POOL.filter((m) => m.group === "memory");
-    const gGar = MISSION_POOL.filter((m) => m.group === "garden");
-    return [
-      gGame[seed % gGame.length].id,
-      gMem[(seed >>> 4) % gMem.length].id,
-      gGar[(seed >>> 8) % gGar.length].id,
-    ];
-  }
-
-  function createDailyMissionsState(dayKey) {
-    return {
-      dayKey,
-      ids: pickDailyMissionIds(dayKey),
-      progress: {},
-      claimed: {},
-      gamesPlayedSet: [],
-      sweepClaimed: false,
-    };
   }
 
   function createDefaultState() {
@@ -485,7 +460,6 @@
       dayOffset: 0,
       lastDayKey: today,
       dailyGames: { dayKey: today, cloze: false, para: false, listen: false, spell: false, sentence: false },
-      dailyMissions: createDailyMissionsState(today),
       unlockedPets: ["crumpet"],
       activePets: ["crumpet"],
       ownedToys: ["yarn", "box", "bowl"],
@@ -494,7 +468,7 @@
       messes: [],
       achievements: {},
       wildlife: { frog: false, hedgehog: false, bunny: false },
-      gamePrefs: { skill: "ALL", pos: "ALL", unit: "ALL" },
+      gamePrefs: { skill: "ALL", pos: "ALL", unit: "ALL", diff: "core" },
       stats: {
         gamesPlayed: 0,
         flowersPlanted: 0,
@@ -503,7 +477,7 @@
         starsCaught: 0,
         noseBoops: 0,
         spellAces: 0,
-        sweepsCompleted: 0,
+        hardWins: 0,
       },
     };
   }
@@ -523,15 +497,6 @@
         merged.petStates[pid] = Object.assign({}, def.petStates[pid], merged.petStates[pid] || {});
       });
       merged.dailyGames = Object.assign({}, def.dailyGames, parsed.dailyGames || {});
-      merged.dailyMissions = Object.assign(
-        {},
-        createDailyMissionsState(merged.lastDayKey || def.lastDayKey),
-        parsed.dailyMissions || {}
-      );
-      if (!Array.isArray(merged.dailyMissions.ids) || merged.dailyMissions.ids.length !== 3) {
-        merged.dailyMissions.ids = pickDailyMissionIds(merged.lastDayKey || def.lastDayKey);
-      }
-      if (!Array.isArray(merged.dailyMissions.gamesPlayedSet)) merged.dailyMissions.gamesPlayedSet = [];
       merged.wildlife = Object.assign({}, def.wildlife, parsed.wildlife || {});
       merged.gamePrefs = Object.assign({}, def.gamePrefs, parsed.gamePrefs || {});
       merged.stats = Object.assign({}, def.stats, parsed.stats || {});
@@ -616,6 +581,7 @@
 
   function getEffectiveTimeOfDay() {
     if (state.skyMode && state.skyMode !== "auto") return state.skyMode;
+    // Mirror manual Night Mode selection cleanly into the Tea Garden
     if (App().getThemeMode && App().getThemeMode() === "night") return "night";
     const hr = new Date().getHours();
     if (hr >= 5 && hr <= 6) return "dawn";
@@ -626,26 +592,9 @@
     return "night";
   }
 
-  function ensureDailyMissions() {
-    const curKey = dayKeyFromMs(virtualNowMs(state.dayOffset));
-    if (!state.dailyMissions || state.dailyMissions.dayKey !== curKey) {
-      state.dailyMissions = createDailyMissionsState(curKey);
-      saveState();
-    }
-  }
-
   function countUnclaimedGifts() {
     const dg = state.dailyGames || {};
-    const gameGifts = ["cloze", "para", "listen", "spell", "sentence"].filter((k) => !dg[k]).length;
-    ensureDailyMissions();
-    const dm = state.dailyMissions;
-    const readyMissions = dm.ids.filter((id) => {
-      const m = MISSION_POOL.find((x) => x.id === id);
-      return m && (dm.progress[id] || 0) >= m.target && !dm.claimed[id];
-    }).length;
-    const claimedAll = dm.ids.every((id) => dm.claimed[id]);
-    const sweepReady = claimedAll && !dm.sweepClaimed ? 1 : 0;
-    return gameGifts + readyMissions + sweepReady;
+    return ["cloze", "para", "listen", "spell", "sentence"].filter((k) => !dg[k]).length;
   }
 
   function getUrgentNews() {
@@ -711,12 +660,14 @@
   function init() {
     bindUI();
     reconcileCalendarDay();
-    ensureDailyMissions();
     syncRuntimePets();
     renderResourceBar();
     updateWeatherLabel();
     updateCheatClockBadge();
-    refreshGamesHub();
+    updateGameBadges();
+    syncDiffSeg();
+    renderGameSubMenu();
+    renderAchievementsList();
     checkAchievements(true);
 
     if (Art()) {
@@ -757,9 +708,12 @@
       App().registerGardenBridge({
         setActive,
         syncTheme: updateWeatherLabel,
+<<<<<<< HEAD
         syncDailyLifecycle,
         refreshGamesHub,
         trackMissionEvent,
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
         syncMaxCats: () => {
           const cap = getMaxActiveCats();
           if (state.activePets.length > cap) {
@@ -794,7 +748,10 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
-          refreshGamesHub();
+          updateGameBadges();
+          syncDiffSeg();
+          renderGameSubMenu();
+          renderAchievementsList();
         },
         resetState: () => {
           localStorage.removeItem(STORAGE_KEY);
@@ -805,7 +762,10 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
-          refreshGamesHub();
+          updateGameBadges();
+          syncDiffSeg();
+          renderGameSubMenu();
+          renderAchievementsList();
         },
         hasPendingGifts,
       });
@@ -875,14 +835,13 @@
 
     state.lastDayKey = newDayKey;
     state.dailyGames = { dayKey: newDayKey, cloze: false, para: false, listen: false, spell: false, sentence: false };
-    state.dailyMissions = createDailyMissionsState(newDayKey);
     state.rain = Math.random() < 0.30;
     pruneExpiredFlowers();
     saveState();
     syncRuntimePets();
     renderResourceBar();
     updateWeatherLabel();
-    refreshGamesHub();
+    updateGameBadges();
 
     if (App().refreshViews) App().refreshViews();
 
@@ -1332,6 +1291,7 @@
     const wx = camX + ((clientX - rect.left) / Math.max(1, rect.width)) * sliceW;
     const wy = ((clientY - rect.top) / Math.max(1, rect.height)) * Art().WORLD_H;
 
+    // 1. Check floating Word-Calling Plant bubbles
     const hitBubble = callouts.find(
       (b) => Math.abs(wx - b.x) <= 44 && wy >= b.y - 26 && wy <= b.y - 2
     );
@@ -1345,6 +1305,7 @@
       }
     }
 
+    // 2. Check Shooting Star
     if (shootingStar.active && Math.hypot(wx - shootingStar.x, wy - shootingStar.y) < 28) {
       shootingStar.active = false;
       shootingStar.cooldown = 7;
@@ -1359,12 +1320,14 @@
       return;
     }
 
+    // 3. Check Messes
     const messIdx = state.messes.findIndex((m) => Math.hypot(wx - m.x, wy - m.y) < 16);
     if (messIdx >= 0) {
       sweepMessAt(messIdx);
       return;
     }
 
+    // 4. Check Cats
     const petHits = Object.values(runtimePets)
       .filter((p) => Math.abs(wx - p.x) < 18 && wy >= p.y - 24 && wy <= p.y + 8)
       .sort((a, b) => b.y - a.y);
@@ -1374,6 +1337,7 @@
       return;
     }
 
+    // 5. Check 9x4 Meadow Grid
     const G = Art().GRID;
     if (wx >= G.x0 && wx < G.x0 + G.cols * G.cw && wy >= G.y0 && wy < G.y0 + G.rows * G.ch) {
       const col = Math.floor((wx - G.x0) / G.cw);
@@ -1603,7 +1567,6 @@
       expiresAtMs: now + FLOWER_TTL_MS,
     };
     state.stats.flowersPlanted = (state.stats.flowersPlanted || 0) + 1;
-    trackMissionEvent("flower_care");
     saveState();
     renderResourceBar();
     checkAchievements();
@@ -1622,7 +1585,6 @@
     if (passedRecall && App().recordPractice) {
       App().recordPractice(pl.wordId, "good", "flower");
     }
-    trackMissionEvent("flower_care");
     saveState();
     renderResourceBar();
     checkAchievements();
@@ -1745,7 +1707,6 @@
     }
     if (runtimePets[petId]) runtimePets[petId].boopTimer = 2.0;
 
-    trackMissionEvent("feed_cat");
     saveState();
     renderResourceBar();
     checkAchievements();
@@ -1762,7 +1723,7 @@
     if (App().playSfx) App().playSfx("tap");
   }
 
-  // ---------------- CAT HOUSE, CATCH-UP, DAILY MISSIONS & ACHIEVEMENTS ----------------
+  // ---------------- CAT HOUSE, CENTRALIZED ACHIEVEMENTS & RESOURCE BAR ----------------
   function openPetHouseModal() {
     const modal = $("catRosterModal");
     const body = $("catRosterBody");
@@ -1881,6 +1842,7 @@
     });
   }
 
+<<<<<<< HEAD
   function renderCatchupCard() {
     const all = App().getWords ? App().getWords() : [];
     const fading = App().getFadingWords ? App().getFadingWords() : [];
@@ -2035,6 +1997,8 @@
     else if (m.action.type === "tab" && App().switchTab) App().switchTab(m.action.tab);
   }
 
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
   function renderAchievementsList() {
     const body = $("achieveBody");
     if (!body) return;
@@ -2060,6 +2024,7 @@
     body.innerHTML = `<div class="achieve-list">${listHtml}</div>`;
   }
 
+<<<<<<< HEAD
   function refreshGamesHub() {
     syncGameSkillChipLabels();
     updateGameBadges();
@@ -2068,6 +2033,8 @@
     renderAchievementsList();
   }
 
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
   function checkAchievements(silent) {
     const unlockedNow = [];
     ACHIEVEMENTS.forEach((a) => {
@@ -2143,7 +2110,7 @@
     }, 30);
   }
 
-  // ---------------- TAB 3 (CENTER): GAMES, CATCH-UP LAUNCH & MISTAKE DIFF ----------------
+  // ---------------- TAB 3 (CENTER): GAMES HUB, DIFFICULTIES & MISTAKE DIFF ----------------
   function updateGameBadges() {
     const dg = state.dailyGames || {};
     const setTag = (id, claimed) => {
@@ -2157,6 +2124,15 @@
     setTag("badgeListen", dg.listen);
     setTag("badgeSpell", dg.spell);
     setTag("badgeSentence", dg.sentence);
+  }
+
+  function syncDiffSeg() {
+    const seg = $("gameDiffSeg");
+    if (!seg) return;
+    const d = (state.gamePrefs && state.gamePrefs.diff) || "core";
+    seg.querySelectorAll("[data-diff]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.diff === d);
+    });
   }
 
   function syncGameSkillChipLabels() {
@@ -2349,8 +2325,11 @@
 
     for (let i = 1; i <= n; i++) {
       for (let j = 1; j <= m; j++) {
-        if (g[i - 1] === t[j - 1]) dp[i][j] = dp[i - 1][j - 1];
-        else dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1]);
+        if (g[i - 1] === t[j - 1]) {
+          dp[i][j] = dp[i - 1][j - 1];
+        } else {
+          dp[i][j] = 1 + Math.min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1]);
+        }
       }
     }
 
@@ -2374,9 +2353,11 @@
         i -= 1;
       }
     }
+
     return `<div class="spell-diff-row">${cells.reverse().join("")}</div>`;
   }
 
+<<<<<<< HEAD
   function startCatchupGame() {
     if (App().pausePodcast) App().pausePodcast();
     const all = App().getWords ? App().getWords() : [];
@@ -2452,10 +2433,13 @@
     renderGameQuestion();
   }
 
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
   function startMiniGame(mode) {
     if (App().pausePodcast) App().pausePodcast();
     const all = App().getWords ? App().getWords() : [];
-    const targetQ = 8;
+    const diff = (state.gamePrefs && state.gamePrefs.diff) || "core";
+    const targetQ = diff === "easy" ? 6 : diff === "hard" ? 10 : 8;
     let pool = getGamePool();
 
     if (mode === "cloze") {
@@ -2472,6 +2456,14 @@
       if (pool.length < 4) pool = all.filter((w) => w.ex);
     }
 
+    if (diff === "easy") {
+      const shortOnes = pool.filter((w) => w.word.length <= 12);
+      if (shortOnes.length >= targetQ) pool = shortOnes;
+    } else if (diff === "hard") {
+      const richOnes = pool.filter((w) => SPELLING_TRAP_SET.has(w.word.toLowerCase()) || w.word.length >= 8);
+      if (richOnes.length >= targetQ) pool = richOnes;
+    }
+
     const total = Math.min(targetQ, pool.length);
     if (!total) {
       if (App().showBulletin) App().showBulletin("📚 Load vocab.json first to unlock games!", "alert");
@@ -2482,12 +2474,13 @@
     renderGameSubMenu();
     $("gameModal").classList.remove("hidden");
 
+    const diffTag = diff === "easy" ? "🟢" : diff === "hard" ? "🔥" : "🔵";
     const titles = {
-      cloze: "🧩 Gap-Fill Cloze",
-      para: "⇄ Paraphrase & POS Blitz",
-      listen: "🎧 Listening Trap Blitz",
-      spell: "⌨️ Spelling Challenge",
-      sentence: "🫧 Sentence Builder",
+      cloze: `${diffTag} 🧩 Gap-Fill Cloze`,
+      para: `${diffTag} ⇄ Paraphrase Blitz`,
+      listen: `${diffTag} 🎧 Listening Trap Blitz`,
+      spell: `${diffTag} ⌨️ Spelling Challenge`,
+      sentence: `${diffTag} 🫧 Sentence Builder`,
     };
     $("gameModalTitle").textContent = titles[mode] || "🎮";
 
@@ -2502,8 +2495,12 @@
 
     activeGame = {
       mode,
+<<<<<<< HEAD
       launchType: mode,
       isCatchup: false,
+=======
+      diff,
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
       items: picked,
       allWords: all,
       idx: 0,
@@ -2547,8 +2544,8 @@
     if (g.mode === "cloze") renderClozeQ(body, item, g);
     else if (g.mode === "para") renderParaQ(body, item, g);
     else if (g.mode === "listen") renderListenQ(body, item, g);
-    else if (g.mode === "spell") renderSpellQ(body, item);
-    else if (g.mode === "sentence") renderSentenceQ(body, item);
+    else if (g.mode === "spell") renderSpellQ(body, item, g);
+    else if (g.mode === "sentence") renderSentenceQ(body, item, g);
   }
 
   function pickDistractors(item, pool, count, preferFn, keyFn) {
@@ -2571,7 +2568,14 @@
 
   function renderClozeQ(body, item, g) {
     const blanked = blankWordInSentence(item.ex, item.word);
-    const dists = pickDistractors(item, g.allWords, 3, (w) => w.pos === item.pos);
+    const dists = pickDistractors(
+      item,
+      g.allWords,
+      3,
+      g.diff === "hard"
+        ? (w) => w.pos === item.pos && Math.abs(w.word.length - item.word.length) <= 3
+        : (w) => w.pos === item.pos
+    );
     const options = shuffle([item, ...dists]);
 
     body.innerHTML = `
@@ -2579,7 +2583,7 @@
         <div class="cloze-sentence">${blanked.html}</div>
         <div class="quiz-meta-row">
           ${item.pos ? `<span class="pos-tag ${posClass(item.pos)}">${esc(item.pos)}</span>` : ""}
-          <span class="quiz-sub-zh">${esc(item.def)}</span>
+          ${g.diff === "hard" ? `<span class="quiz-sub-zh">Pure context mode (Band 8.0+)</span>` : `<span class="quiz-sub-zh">${esc(item.def)}</span>`}
         </div>
       </div>
       <div class="quiz-options">
@@ -2611,7 +2615,7 @@
           ${item.pos ? `<span class="pos-tag ${posClass(item.pos)}">${esc(item.pos)}</span>` : ""}
           ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}
         </div>
-        <div class="quiz-sub-zh">Pick the closest IELTS Band 7.5 paraphrase (${esc(item.def)})</div>
+        <div class="quiz-sub-zh">${g.diff === "hard" ? "Pick the closest Band 8.0 paraphrase" : `Pick the closest IELTS paraphrase (${esc(item.def)})`}</div>
       </div>
       <div class="quiz-options">
         ${options.map((o) => `<button class="quiz-opt-btn" data-opt-id="${o.id}">⇄ ${esc(o.para)}</button>`).join("")}
@@ -2639,7 +2643,7 @@
         <button class="audio-btn primary" id="listenPlayBtn" style="padding:10px 20px;font-size:1.05rem;margin-bottom:8px;">
           🔊 Play British Audio
         </button>
-        <div class="quiz-sub-zh">Hear the word carefully &amp; pick exact British spelling!</div>
+        <div class="quiz-sub-zh">${g.diff === "easy" ? `${esc(item.pos)} · ${esc(item.def)}` : "Hear the word carefully & pick exact British spelling!"}</div>
       </div>
       <div class="quiz-options">
         ${options.map((o) => `<button class="quiz-opt-btn" data-opt-id="${o.id}">${esc(o.word)} <span class="ipa-part" style="font-size:0.74rem;margin-left:4px;">${esc(o.pos)}</span></button>`).join("")}
@@ -2656,7 +2660,13 @@
     wireMcqHandlers(body, item, (chosenId) => chosenId === item.id);
   }
 
-  function renderSpellQ(body, item) {
+  function renderSpellQ(body, item, g) {
+    const firstHint = g.diff === "easy"
+      ? `Starts with "${item.word[0].toUpperCase()}" · ${item.word.length} letters · ${item.def}`
+      : g.diff === "core"
+        ? `${esc(item.pos || "")} · ${esc(item.def)}`
+        : `Pure dictation (Band 8.0+) — listen & type exact British spelling`;
+
     body.innerHTML = `
       <div class="quiz-prompt-box">
         <div style="font-size:0.74rem;font-weight:900;color:var(--sk-listen);margin-bottom:6px;">
@@ -2665,7 +2675,7 @@
         <button class="audio-btn primary" id="listenPlayBtn" style="padding:10px 20px;font-size:1.05rem;margin-bottom:8px;">
           🔊 Play British Audio
         </button>
-        <div class="quiz-sub-zh">${esc(item.pos || "")} · ${esc(item.def)}</div>
+        <div class="quiz-sub-zh">${firstHint}</div>
       </div>
       <div class="spell-input-row">
         <input type="text" id="spellInput" class="spell-input" placeholder="Type exact spelling…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
@@ -2719,11 +2729,12 @@
     });
   }
 
+  // Smart chunking capped to <= 8 bubbles so Sentence Builder stays crisp on mobile
   function makeSentenceChunks(sentence) {
     const words = (sentence || "").trim().split(/\s+/);
     if (words.length <= 7) return words;
 
-    const chunks = [];
+    let chunks = [];
     for (let i = 0; i < words.length; ) {
       const take = words.length - i > 3 && words[i].length <= 4 ? 2 : 1;
       chunks.push(words.slice(i, i + take).join(" "));
@@ -2830,11 +2841,7 @@
   }
 
   function handleQuestionScore(ok, item, body, onAfterAnswer) {
-    const ret = App().getRetentionPct ? App().getRetentionPct(item.id) : null;
-    const st = App().getCardState ? App().getCardState(item.id) : {};
-    const wasDueOrTricky = (ret !== null && ret < 75) || (st.lapses || 0) >= 2 || st.status === "again";
-    const modeTag = activeGame.isCatchup ? "game:catchup" : `game:${activeGame.mode}`;
-
+    const modeTag = `game:${activeGame.mode}`;
     if (ok) {
       activeGame.score += 1;
       activeGame.combo += 1;
@@ -2845,14 +2852,6 @@
       if (App().playSfx) App().playSfx("bad");
       if (App().recordPractice) App().recordPractice(item.id, "again", modeTag);
     }
-
-    trackMissionEvent("game_q", {
-      ok,
-      mode: activeGame.mode,
-      combo: activeGame.combo,
-      isCatchup: activeGame.isCatchup,
-      wasDueOrTricky,
-    });
 
     const fb = $("qFeedback");
     fb.classList.remove("hidden", "correct", "wrong");
@@ -2903,14 +2902,24 @@
     const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     $("gameModalBar").style.width = "100%";
 
+<<<<<<< HEAD
     const seedReward = passedBar ? (g.mode === "sentence" || g.mode === "spell" ? 3 : 2) : 1;
     const waterReward = passedBar ? (g.mode === "para" ? 2 : 3) : 1;
     const kettleBonus = passedBar ? 4 : 2;
+=======
+    const hardBonus = g.diff === "hard" ? 1 : 0;
+    const seedReward = (g.mode === "sentence" || g.mode === "spell" ? 3 : 2) + hardBonus;
+    const waterReward = (g.mode === "para" ? 2 : 3) + hardBonus;
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
     let heartBonus = 0;
     let foodBonus = 0;
     const missedDailyBonus = !g.isCatchup && !state.dailyGames[g.mode] && !passedBar;
 
+<<<<<<< HEAD
     if (!g.isCatchup && !state.dailyGames[g.mode] && passedBar) {
+=======
+    if (!state.dailyGames[g.mode]) {
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
       state.dailyGames[g.mode] = true;
       heartBonus = 1;
       foodBonus = 1;
@@ -2921,12 +2930,12 @@
     state.hearts += heartBonus;
     state.food += foodBonus;
     state.stats.gamesPlayed = (state.stats.gamesPlayed || 0) + 1;
-    if (g.mode === "spell" && ratio >= 0.75) state.stats.spellAces = (state.stats.spellAces || 0) + 1;
+    if (g.mode === "spell" && ratio >= 0.7) state.stats.spellAces = (state.stats.spellAces || 0) + 1;
+    if (g.diff === "hard" && ratio >= 0.5) state.stats.hardWins = (state.stats.hardWins || 0) + 1;
 
     saveState();
-    trackMissionEvent("game_finish", { mode: g.mode, score: g.score, total });
     renderResourceBar();
-    refreshGamesHub();
+    updateGameBadges();
     checkAchievements();
 
     if (App().addKettlePoints) App().addKettlePoints(kettleBonus);
@@ -2935,12 +2944,19 @@
 
     $("gameModalBody").innerHTML = `
       <div class="quiz-prompt-box" style="padding:20px 14px;">
+<<<<<<< HEAD
         <div style="font-size:2.4rem;margin-bottom:6px;">${passedBar ? "🏆" : "☕"}</div>
         <h3 style="font-size:1.18rem;margin-bottom:4px;">Score: ${g.score} / ${total} (${pct}%)</h3>
         <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">
           ${passedBar
             ? "Proper Band 7.5 precision — full rewards earned!"
             : "Warm-up complete! Effort rewards added to your Tea Garden."}
+=======
+        <div style="font-size:2.4rem;margin-bottom:6px;">${ratio >= 0.75 ? "🏆" : "☕"}</div>
+        <h3 style="font-size:1.18rem;margin-bottom:4px;">Score: ${g.score} / ${total}</h3>
+        <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
+          ${ratio >= 0.75 ? "Proper Band 7.5+ precision!" : "Solid practice—every round grows your garden!"}
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
         </p>
         ${missedDailyBonus ? `
           <div style="font-size:0.78rem;font-weight:800;color:var(--sk-write);background:var(--sk-write-bg);padding:6px 10px;border-radius:10px;margin-bottom:10px;">
@@ -2972,7 +2988,6 @@
     $("finishCloseGameBtn").onclick = () => {
       $("gameModal").classList.add("hidden");
       activeGame = null;
-      refreshGamesHub();
     };
   }
 
@@ -2990,7 +3005,6 @@
       $("closeGameModalBtn").onclick = () => {
         $("gameModal").classList.add("hidden");
         activeGame = null;
-        refreshGamesHub();
       };
     }
 
@@ -3056,6 +3070,18 @@
       });
     }
 
+    const diffSeg = $("gameDiffSeg");
+    if (diffSeg) {
+      diffSeg.querySelectorAll("[data-diff]").forEach((btn) => {
+        btn.onclick = () => {
+          state.gamePrefs.diff = btn.dataset.diff;
+          saveState();
+          syncDiffSeg();
+          if (App().playSfx) App().playSfx("tap");
+        };
+      });
+    }
+
     document.addEventListener("pointerdown", (e) => {
       if (gameSubOpen && !e.target.closest("#gameSubMenu, #gameLevelRow .chip.has-sub")) {
         gameSubOpen = false;
@@ -3074,28 +3100,6 @@
     if ($("launchListenBtn")) $("launchListenBtn").onclick = () => startMiniGame("listen");
     if ($("launchSpellBtn")) $("launchSpellBtn").onclick = () => startMiniGame("spell");
     if ($("launchSentenceBtn")) $("launchSentenceBtn").onclick = () => startMiniGame("sentence");
-    if ($("launchCatchupBtn")) $("launchCatchupBtn").onclick = startCatchupGame;
-    if ($("launchTrapRescueBtn")) $("launchTrapRescueBtn").onclick = startTrapRescueGame;
-
-    if ($("claimSweepBtn")) {
-      $("claimSweepBtn").onclick = () => {
-        ensureDailyMissions();
-        const dm = state.dailyMissions;
-        if (!dm.ids.every((id) => dm.claimed[id]) || dm.sweepClaimed) return;
-        dm.sweepClaimed = true;
-        state.hearts += 3;
-        state.food += 2;
-        state.seeds += 2;
-        state.stats.sweepsCompleted = (state.stats.sweepsCompleted || 0) + 1;
-        saveState();
-        renderResourceBar();
-        refreshGamesHub();
-        checkAchievements();
-        if (App().playSfx) App().playSfx("levelup");
-        if (App().confetti) App().confetti();
-        if (App().showBulletin) App().showBulletin("🫖 Full Daily Sweep claimed! (+3 ❤️ +2 🐟 +2 🌱)", "info");
-      };
-    }
 
     if ($("secretDoorToggle")) {
       $("secretDoorToggle").onclick = () => $("secretCheatDrawer").classList.toggle("hidden");
@@ -3152,11 +3156,9 @@
       $("cheatResetDay").onclick = () => {
         state.dayOffset = 0;
         state.lastDayKey = dayKeyFromMs(Date.now());
-        ensureDailyMissions();
         saveState();
         updateCheatClockBadge();
         updateWeatherLabel();
-        refreshGamesHub();
         if (App().refreshViews) App().refreshViews();
       };
     }
