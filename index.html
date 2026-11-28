@@ -250,8 +250,9 @@
         </button>
       </section>
 
-      <!-- ==================== TAB 3 (CENTER): GAMES & ACHIEVEMENTS HUB ==================== -->
+      <!-- ==================== TAB 3 (CENTER): FILTERS -> GAMES -> CATCH-UP -> MISSIONS -> ACHIEVEMENTS ==================== -->
       <section class="tab-view" id="view-games">
+        <!-- 1. Sticky Filters -->
         <div class="sticky-controls games-sticky">
           <div class="tab-head-bar">
             <div class="chip-row" id="gameLevelRow">
@@ -266,19 +267,10 @@
             </div>
             <button class="info-dot-btn" data-info="games" aria-label="Games Guide">ⓘ</button>
           </div>
-
           <div class="unit-strip hidden" id="gameSubMenu"></div>
-
-          <div class="diff-bar">
-            <span class="diff-lbl">Difficulty</span>
-            <div class="seg-group" id="gameDiffSeg">
-              <button class="seg-btn" data-diff="easy">🟢 6.5</button>
-              <button class="seg-btn active" data-diff="core">🔵 7.5</button>
-              <button class="seg-btn" data-diff="hard">🔥 8.0+</button>
-            </div>
-          </div>
         </div>
 
+        <!-- 2. IELTS Mini-Games -->
         <div class="game-grid">
           <button class="game-tile" id="launchClozeBtn">
             <span class="gt-ico">🧩</span>
@@ -341,7 +333,37 @@
           </button>
         </div>
 
-        <!-- Centralized Tea-Garden Achievements Inside Center Games Tab -->
+        <!-- 3. Forgetting Curve Catch-Up -->
+        <div class="stats-card catchup-card" id="gamesCatchupCard">
+          <div class="heatmap-head">
+            <h3>⏰ Forgetting Curve Catch-Up</h3>
+            <span class="heatmap-tip" id="catchupMetaPill">0 fading</span>
+          </div>
+          <p class="stats-sub" id="catchupMsg" style="margin-bottom:8px;">
+            Review words slipping below 70% retention before they fade!
+          </p>
+          <div class="daily-track" style="margin-bottom:9px;">
+            <div class="daily-fill" id="catchupBarFill" style="width:100%"></div>
+          </div>
+          <div class="catchup-actions">
+            <button class="cat-btn" id="launchCatchupBtn">⚡ Rescue Fading Mix</button>
+            <button class="cat-btn secondary" id="launchTrapRescueBtn">🩹 Spelling Trap Rescue</button>
+          </div>
+        </div>
+
+        <!-- 4. Daily Missions -->
+        <div class="stats-card missions-card" id="gamesMissionsCard">
+          <div class="heatmap-head">
+            <h3>🎯 Daily Tea-Garden Missions</h3>
+            <span class="heatmap-tip" id="missionsProgressPill">0/3</span>
+          </div>
+          <div class="mission-list" id="missionsBody"></div>
+          <button class="sweep-bonus-btn hidden" id="claimSweepBtn">
+            🫖 All 3 Missions Complete — Claim Sweep Bonus (+3 ❤️ +2 🐟 +2 🌱)!
+          </button>
+        </div>
+
+        <!-- 5. Achievements -->
         <div class="stats-card games-achieve-card">
           <div class="heatmap-head">
             <h3>🏆 Tea-Garden Badges</h3>
@@ -599,7 +621,7 @@
               <span class="sd-day-badge" id="cheatDayStatus">Day: Today</span>
             </div>
             <p class="sd-note">
-              Test all 10 cats, seasons, holidays, Ebbinghaus flower wilting, badges & multi-day cat care loops!
+              Test all 10 cats, seasons, holidays, Ebbinghaus flower wilting, missions & multi-day cat care loops!
             </p>
             <div class="cheat-grid">
               <button class="cheat-btn" id="cheatAddHearts">❤️ +30 Hearts</button>

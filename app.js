@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v2.1)
-   5-Tab Hub, Temp Global Search + 30-History, Granular Typography & Study Log
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2.2)
+   5-Tab Hub, Temp Global Search + 30-History, Podcast Play/Pause & Study Log
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -145,15 +145,18 @@
         ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 🐟 +1 🌱)! 5-Min-Mix targets fading (<72%) & tricky words."],
       ],
     },
-    games: {
-      title: "ⓘ IELTS Games & Badges Hub",
+
+	games: {
+      title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🟢 / 🔵 / 🔥", "Switch between Band 6.5 Warmup, Band 7.5 Core, and Band 8.0+ Hard (pure context & extra seeds!)."],
-        ["⌨️ Spelling", "Dedicated Spelling Challenge sharpens exact British dictation on notorious IELTS traps."],
-        ["⏰ / 🩹", "Use ⏰ Fading or 🩹 Tricky chips to drill the exact words slipping down your Ebbinghaus curve."],
-        ["🏆 Badges", "All 8 Tea-Garden achievements & wildlife unlocks live right below the game tiles."],
+        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading."],
+        ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
+        ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
+        ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
       ],
     },
+
+	
     garden: {
       title: "ⓘ English Cottage Tea Garden",
       rows: [
@@ -202,12 +205,13 @@
   let selfAudioUrl = null;
   let activeRecMime = "";
 
-  // Podcast defaults: Word + Sentence ("both") & All ("0")
+  // Podcast defaults: Word + Sentence ("both") & All ("0"), separate open vs play state
   let podSubOpen = false;
   let podMode = "both";
   let podLen = 0;
   let podQueue = [];
   let podIdx = 0;
+  let podBarOpen = false;
   let podPlaying = false;
   let podTimer = null;
 
@@ -658,7 +662,6 @@
     const safeEx = esc(ex);
     const cleanW = (word || "").trim();
 
-    // Full-idiom placeholder match ("fulfil one's potential" -> "fulfil their potential", "take something for granted")
     if (cleanW && (/\bone's\b/i.test(cleanW) || /\bsomething\b/i.test(cleanW))) {
       const parts = cleanW.split(/\s+/).map((tok, idx) => {
         const low = tok.toLowerCase();
@@ -1124,6 +1127,8 @@
   function recordPractice(wordId, quality, source) {
     const now = nowMs();
     const cur = getCardSrs(wordId);
+    const prevRet = getRetentionPct(wordId);
+    const wasDueOrTricky = (prevRet !== null && prevRet < 75) || (cur.lapses || 0) >= 2 || cur.status === "again";
     if (quality === "good") {
       const nextStage = Math.min(SRS_DAYS.length - 1, (cur.stage || 0) + 1);
       const nextLapses = nextStage >= 3 ? 0 : (cur.lapses || 0);
@@ -1170,6 +1175,9 @@
     }
 
     addKettlePoints(1);
+    if ((!source || source === "card") && gardenBridge && gardenBridge.trackMissionEvent) {
+      gardenBridge.trackMissionEvent("card_review", { wordId, quality, wasDueOrTricky });
+    }
     if (activeTab === "stats") renderStatsView();
   }
 
@@ -2098,7 +2106,7 @@
     card.addEventListener("pointercancel", endSwipe);
   }
 
-  // ---------------- PODCAST (SLIDING WINDOW AROUND ACTIVE INDEX + AUTO-SCROLL) ----------------
+  // ---------------- PODCAST (OPEN/CLOSE BAR SEPARATE FROM PLAY/PAUSE!) ----------------
   function rebuildPodQueue() {
     const starred = new Set(appState.starred);
     const f = appState.filters;
@@ -2121,16 +2129,20 @@
     const bar = $("podcastBar");
     const listEl = $("podQueueList");
     const topBtn = $("topPodcastBtn");
-    if (topBtn) topBtn.classList.toggle("active", podPlaying);
+    if (topBtn) topBtn.classList.toggle("active", podBarOpen);
 
     const cur = podQueue[podIdx];
     if (bar) {
-      bar.classList.toggle("hidden", !podPlaying);
-      if (podPlaying) {
+      bar.classList.toggle("hidden", !podBarOpen);
+      if (podBarOpen) {
         $("podCounter").textContent = podQueue.length ? `📻 ${podIdx + 1}/${podQueue.length}` : "📻 0/0";
         $("podWord").textContent = cur ? cur.word : "—";
         $("podZh").textContent = cur ? cur.def : "";
-        $("podPlayPauseBtn").textContent = podPlaying ? "⏸" : "▶";
+        const ppBtn = $("podPlayPauseBtn");
+        if (ppBtn) {
+          ppBtn.textContent = podPlaying ? "⏸" : "▶";
+          ppBtn.classList.toggle("play", podPlaying);
+        }
       }
       syncStickyOffsets();
     }
@@ -2144,13 +2156,14 @@
 
       listEl.innerHTML = renderItems.map((w, localIdx) => {
         const gIdx = winStart + localIdx;
+        const badge = gIdx === podIdx ? (podPlaying ? "🔊" : "⏸") : w.level;
         return `
           <button class="pod-q-item ${gIdx === podIdx ? "playing" : ""}" data-pod-idx="${gIdx}">
             <div class="pod-q-left">
               <strong>${gIdx + 1}. ${esc(w.word)} ${w.ipa ? `<span style="font-weight:500;color:var(--muted);">${esc(w.ipa)}</span>` : ""}</strong>
               <span>${esc(w.def)}</span>
             </div>
-            <div class="pod-q-right">${gIdx === podIdx && podPlaying ? "🔊" : w.level}</div>
+            <div class="pod-q-right">${badge}</div>
           </button>`;
       }).join("");
 
@@ -2200,8 +2213,8 @@
       return;
     }
     stopAutoShadow();
+    podBarOpen = true;
     podPlaying = true;
-    $("podcastBar").classList.remove("hidden");
     renderPodcastUi();
     runPodcastTick();
   }
@@ -2210,6 +2223,16 @@
     podPlaying = false;
     clearTimeout(podTimer);
     sharedAudio.pause();
+    clearPlayingBtn();
+    renderPodcastUi();
+  }
+
+  function closePodcastBar() {
+    podPlaying = false;
+    podBarOpen = false;
+    clearTimeout(podTimer);
+    sharedAudio.pause();
+    clearPlayingBtn();
     renderPodcastUi();
   }
 
@@ -2282,7 +2305,7 @@
 
   function bindPodcastControls() {
     $("topPodcastBtn").onclick = () => {
-      if (podPlaying) pausePodcast();
+      if (podBarOpen) closePodcastBar();
       else startPodcastPlay();
     };
     $("podPlayPauseBtn").onclick = () => (podPlaying ? pausePodcast() : startPodcastPlay());
@@ -2620,6 +2643,7 @@
 
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
+    if (tabName === "games" && gardenBridge && gardenBridge.refreshGamesHub) gardenBridge.refreshGamesHub();
     if (tabName === "stats") renderStatsView();
     if (tabName === "garden") announceUrgentNews();
     playSfx("tap");
@@ -2693,6 +2717,7 @@
   }
 
   global.AppAPI = {
+    switchTab,
     getWords: () => vocab,
     getLevels: () => meta.levels || [],
     getUnits: (lv) => (meta.units && meta.units[lv]) || [],
