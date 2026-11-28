@@ -1,6 +1,6 @@
 /* ==========================================================================
    app.js — IELTS 7.5 Tea Garden Core Engine
-   Ebbinghaus Forgetting Curve, Unit Dropdowns, Recall Flip & Echo-Studio
+   iOS PWA Audio Guard, Ebbinghaus Curve, Smart Compare & Broadcast Marquee
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -59,7 +59,7 @@
         ["👈 / 👉", "Swipe Right (✅ Known) to lift Ebbinghaus stability (1d→3d→7d→15d); swipe Left (🔁 Review) to re-queue."],
         ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively recall the exact Band 7.5 English word!"],
         ["⚡ / 🎧", "⚡ Auto-Plays audio on new cards; 🎧 Blind Mode hides text for pure IELTS Listening."],
-        ["🎤 / 🗣️ / 🔁", "Record your voice (in memory only), hear yourself (🗣️), or compare Native → Self (🔁)!"],
+        ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 automatically compares whichever one you just practised!"],
         ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 🐟 +1 🌱)! 5-Min-Mix targets fading (<72%) & tricky words."],
       ],
     },
@@ -101,6 +101,11 @@
   let currentPlayingBtn = null;
   let audioPlayToken = 0;
 
+  // Smart Echo-Studio target memory (word vs sentence)
+  let lastEchoTargetId = null;
+  let lastEchoKind = "word"; // "word" | "ex"
+  let recordedKind = "word";
+
   let shadowRunning = false;
   let shadowTimer = null;
 
@@ -122,6 +127,8 @@
   let podTimer = null;
 
   let audioCtx = null;
+  let bulletinDismissed = false;
+  let bulletinTimer = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -186,6 +193,63 @@
     } catch (_) {}
   }
 
+  // ---------------- iOS STANDALONE PWA AUDIO UNLOCK ----------------
+  function promotePlaybackSession() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
+      }
+    } catch (_) {}
+  }
+
+  function getOrCreateAudioCtx() {
+    try {
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function ensureAudioUnlocked() {
+    promotePlaybackSession();
+    const ctx = getOrCreateAudioCtx();
+    if (!ctx) return;
+    if (ctx.state !== "running") {
+      ctx.resume().catch(() => {});
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (_) {}
+    }
+  }
+
+  function installIosAudioGuards() {
+    promotePlaybackSession();
+    const unlockOnce = () => ensureAudioUnlocked();
+    document.addEventListener("pointerdown", unlockOnce, { capture: true, passive: true });
+    document.addEventListener("touchstart", unlockOnce, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        promotePlaybackSession();
+        if (audioCtx && audioCtx.state !== "running") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+    });
+    global.addEventListener("pageshow", () => {
+      promotePlaybackSession();
+      if (audioCtx && audioCtx.state !== "running") {
+        audioCtx.resume().catch(() => {});
+      }
+    });
+  }
+
   // ---------------- EBBINGHAUS RETENTION ENGINE ----------------
   function getCardSrs(id) {
     return appState.srs[id] || { stage: 0, due: 0, lastReviewed: 0, lapses: 0, status: "new" };
@@ -231,6 +295,7 @@
       navigator.storage.persist().catch(() => {});
     }
 
+    installIosAudioGuards();
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
@@ -255,6 +320,7 @@
     renderDictionary();
     renderPracticeCard();
     renderStatsView();
+    refreshBroadcast(true);
   }
 
   async function loadVocabData() {
@@ -505,46 +571,53 @@
 
   function playSfx(kind) {
     if (appState.prefs.sfx === "off") return;
-    try {
-      const AC = global.AudioContext || global.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    promotePlaybackSession();
+    const ctx = getOrCreateAudioCtx();
+    if (!ctx) return;
 
-      const now = audioCtx.currentTime;
-      const tone = (freq, dur, delay, type, gainVal) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = type || "sine";
-        osc.frequency.setValueAtTime(freq, now + delay);
-        g.gain.setValueAtTime(gainVal || 0.06, now + delay);
-        g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now + delay);
-        osc.stop(now + delay + dur);
-      };
+    const emit = () => {
+      try {
+        const now = ctx.currentTime;
+        const tone = (freq, dur, delay, type, gainVal) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now + delay);
+          g.gain.setValueAtTime(gainVal || 0.06, now + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur);
+        };
 
-      if (kind === "good") {
-        tone(523.25, 0.11, 0, "triangle", 0.07);
-        tone(659.25, 0.14, 0.08, "triangle", 0.07);
-      } else if (kind === "bad") {
-        tone(220, 0.14, 0, "sine", 0.06);
-        tone(185, 0.18, 0.09, "sine", 0.06);
-      } else if (kind === "levelup" || kind === "coin") {
-        tone(587.33, 0.1, 0, "triangle", 0.07);
-        tone(783.99, 0.12, 0.08, "triangle", 0.07);
-        tone(1046.5, 0.2, 0.16, "triangle", 0.08);
-      } else if (kind === "purr") {
-        tone(392, 0.1, 0, "sine", 0.05);
-        tone(493.88, 0.12, 0.09, "sine", 0.05);
-      } else if (kind === "water" || kind === "plant") {
-        tone(440, 0.09, 0, "sine", 0.05);
-        tone(587.33, 0.12, 0.06, "sine", 0.05);
-      } else {
-        tone(540, 0.05, 0, "sine", 0.035);
-      }
-    } catch (_) {}
+        if (kind === "good") {
+          tone(523.25, 0.11, 0, "triangle", 0.07);
+          tone(659.25, 0.14, 0.08, "triangle", 0.07);
+        } else if (kind === "bad") {
+          tone(220, 0.14, 0, "sine", 0.06);
+          tone(185, 0.18, 0.09, "sine", 0.06);
+        } else if (kind === "levelup" || kind === "coin") {
+          tone(587.33, 0.1, 0, "triangle", 0.07);
+          tone(783.99, 0.12, 0.08, "triangle", 0.07);
+          tone(1046.5, 0.2, 0.16, "triangle", 0.08);
+        } else if (kind === "purr") {
+          tone(392, 0.1, 0, "sine", 0.05);
+          tone(493.88, 0.12, 0.09, "sine", 0.05);
+        } else if (kind === "water" || kind === "plant") {
+          tone(440, 0.09, 0, "sine", 0.05);
+          tone(587.33, 0.12, 0.06, "sine", 0.05);
+        } else {
+          tone(540, 0.05, 0, "sine", 0.035);
+        }
+      } catch (_) {}
+    };
+
+    if (ctx.state !== "running") {
+      ctx.resume().then(emit).catch(() => {});
+    } else {
+      emit();
+    }
   }
 
   // ---------------- ZERO-LAG LRU AUDIO & iOS ECHO RECORDING ----------------
@@ -572,6 +645,7 @@
   }
 
   function playAudio(url, btnEl, fallbackText) {
+    ensureAudioUnlocked();
     audioPlayToken += 1;
     const token = audioPlayToken;
     clearPlayingBtn();
@@ -611,6 +685,8 @@
       };
       sharedAudio.pause();
       sharedAudio.currentTime = 0;
+      sharedAudio.muted = false;
+      sharedAudio.volume = 1.0;
       sharedAudio.src = url;
       sharedAudio.playbackRate = appState.prefs.speed || 1.0;
       sharedAudio.addEventListener("ended", done);
@@ -631,6 +707,7 @@
   async function toggleEchoRecording() {
     const recBtn = $("cardRecordBtn");
     const statusEl = $("echoStatus");
+    const curItem = practiceDeck[practiceIdx];
 
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.stop();
@@ -641,6 +718,14 @@
       showBulletin("🎤 Voice recording requires HTTPS or Safari/Chrome mic permissions.", "alert", true);
       return;
     }
+
+    // Lock in whether user was last listening to Word or Sentence on this card
+    const targetIsSentence =
+      curItem &&
+      lastEchoTargetId === curItem.id &&
+      lastEchoKind === "ex" &&
+      Boolean(curItem.exAudio || curItem.ex);
+    recordedKind = targetIsSentence ? "ex" : "word";
 
     try {
       recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -661,6 +746,12 @@
         }
         recBtn.classList.remove("recording");
 
+        // Restore iOS speaker playback route after mic closes
+        setTimeout(() => {
+          promotePlaybackSession();
+          ensureAudioUnlocked();
+        }, 60);
+
         const finalMime = mediaRecorder.mimeType || activeRecMime || "audio/mp4";
         const blob = new Blob(recChunks, { type: finalMime });
         if (selfAudioUrl) URL.revokeObjectURL(selfAudioUrl);
@@ -669,13 +760,17 @@
         $("echoPlaySelfBtn").classList.remove("hidden");
         $("echoReplayBtn").classList.remove("hidden");
         statusEl.classList.remove("hidden");
-        statusEl.textContent = "✅ Recorded! Tap 🗣️ to hear yourself or 🔁 to compare";
+        statusEl.textContent = recordedKind === "ex"
+          ? "✅ Sentence recorded! Tap 🗣️ (you) or 🔁 (native sentence → you)"
+          : "✅ Word recorded! Tap 🗣️ (you) or 🔁 (native word → you)";
       };
 
       mediaRecorder.start(200);
       recBtn.classList.add("recording");
       statusEl.classList.remove("hidden");
-      statusEl.textContent = "🎙️ Recording… tap 🎤 again to finish";
+      statusEl.textContent = recordedKind === "ex"
+        ? "🎙️ Shadowing sentence… tap 🎤 again to finish"
+        : "🎙️ Recording word… tap 🎤 again to finish";
 
       clearTimeout(recStopTimer);
       recStopTimer = setTimeout(() => {
@@ -695,22 +790,31 @@
     const item = practiceDeck[practiceIdx];
     if (!item || !selfAudioUrl) return;
     const statusEl = $("echoStatus");
+    const useEx =
+      (recordedKind === "ex" || (lastEchoTargetId === item.id && lastEchoKind === "ex")) &&
+      Boolean(item.exAudio || item.ex);
+
     statusEl.classList.remove("hidden");
-    statusEl.textContent = "🇬🇧 Native voice…";
-    await playAudio(item.wordAudio || item.exAudio, $("echoReplayBtn"), item.word);
-    await new Promise((r) => setTimeout(r, 380));
+    statusEl.textContent = useEx ? "🇬🇧 Native sentence…" : "🇬🇧 Native word…";
+    await playAudio(
+      useEx ? (item.exAudio || item.wordAudio) : (item.wordAudio || item.exAudio),
+      $("echoReplayBtn"),
+      useEx ? item.ex : item.word
+    );
+
+    await new Promise((r) => setTimeout(r, 260));
     statusEl.textContent = "🗣️ Your voice…";
     await playAudio(selfAudioUrl, $("echoPlaySelfBtn"));
-    statusEl.textContent = "✅ Comparison finished!";
+    statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
   }
 
-  // ---------------- BULLETIN MARQUEE & CONFETTI ----------------
-  let bulletinTimer = null;
-
+  // ---------------- LIVE HEADER BROADCAST MARQUEE ----------------
   function showBulletin(text, tone, once) {
     const bar = $("bulletinBar");
     const track = $("bulletinTrack");
     if (!bar || !track) return;
+
+    if (once) bulletinDismissed = false;
 
     bar.classList.remove("hidden", "alert", "danger");
     if (tone === "alert") bar.classList.add("alert");
@@ -718,15 +822,43 @@
 
     track.classList.remove("once");
     track.textContent = text;
-    const dur = Math.max(7, Math.min(16, Math.round(text.length * 0.14)));
+    const dur = Math.max(8, Math.min(18, Math.round(text.length * 0.14)));
     track.style.setProperty("--ticker-dur", `${dur}s`);
 
     void track.offsetWidth;
     if (once) {
       track.classList.add("once");
       clearTimeout(bulletinTimer);
-      bulletinTimer = setTimeout(() => bar.classList.add("hidden"), dur * 1000 + 200);
+      bulletinTimer = setTimeout(() => {
+        if (!bulletinDismissed) refreshBroadcast(true);
+      }, dur * 1000 + 250);
     }
+  }
+
+  function refreshBroadcast(forceShow) {
+    if (bulletinDismissed && !forceShow) return;
+    const fadingCnt = getFadingWords().length;
+    const trickyCnt = getTrickyWords().length;
+    const gInfo = gardenBridge && gardenBridge.getBroadcastSummary ? gardenBridge.getBroadcastSummary() : null;
+
+    if (gInfo && gInfo.tone === "danger") {
+      showBulletin(gInfo.text, "danger", false);
+      return;
+    }
+    if (gInfo && gInfo.tone === "alert") {
+      showBulletin(gInfo.text, "alert", false);
+      return;
+    }
+
+    const parts = [];
+    if (gInfo && gInfo.weather) parts.push(gInfo.weather);
+    if (gInfo && gInfo.catsText) parts.push(gInfo.catsText);
+    if (gInfo && gInfo.giftsLeft > 0) parts.push(`🎁 ${gInfo.giftsLeft} daily game gift${gInfo.giftsLeft === 1 ? "" : "s"}`);
+    if (fadingCnt > 0) parts.push(`⏳ ${fadingCnt} word${fadingCnt === 1 ? "" : "s"} fading (<70%)`);
+    if (trickyCnt > 0) parts.push(`🩹 ${trickyCnt} tricky`);
+    if (!parts.length) parts.push("🍵 Welcome to IELTS 7.5 Tea Garden — tap a word or stroll the meadow!");
+
+    showBulletin(parts.join("  ·  "), "info", false);
   }
 
   function confetti() {
@@ -1200,6 +1332,12 @@
     if (practiceIdx < 0) practiceIdx = practiceDeck.length - 1;
 
     const item = practiceDeck[practiceIdx];
+    if (lastEchoTargetId !== item.id) {
+      lastEchoTargetId = item.id;
+      lastEchoKind = "word";
+      recordedKind = "word";
+    }
+
     const nextItem = practiceDeck[(practiceIdx + 1) % practiceDeck.length];
     preloadAudio([item.wordAudio, item.exAudio, nextItem ? nextItem.wordAudio : "", nextItem ? nextItem.exAudio : ""]);
 
@@ -1285,6 +1423,8 @@
     $("recallFlipToggle").classList.toggle("active", Boolean(appState.prefs.recallFlip));
 
     if (appState.prefs.autoPlay && !shadowRunning && !recallFlip && activeTab === "practice") {
+      lastEchoTargetId = item.id;
+      lastEchoKind = "word";
       setTimeout(() => playAudio(item.wordAudio, $("cardPlayWord"), item.word), 80);
     }
   }
@@ -1300,6 +1440,8 @@
 
     if (appState.prefs.recallFlip && practiceDeck[practiceIdx]) {
       const item = practiceDeck[practiceIdx];
+      lastEchoTargetId = item.id;
+      lastEchoKind = "word";
       playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     }
   }
@@ -1336,6 +1478,8 @@
     const st = $("shadowStatus");
     st.classList.remove("hidden");
     st.textContent = "🔊 Listen to word…";
+    lastEchoTargetId = item.id;
+    lastEchoKind = "word";
     await playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     if (!shadowRunning) return;
 
@@ -1346,6 +1490,8 @@
     if (item.ex) {
       revealCardAnswer();
       st.textContent = "💬 Listen to sentence…";
+      lastEchoTargetId = item.id;
+      lastEchoKind = "ex";
       await playAudio(item.exAudio, $("cardPlayEx"), item.ex);
       if (!shadowRunning) return;
       st.textContent = "🎙️ Shadow the sentence…";
@@ -1428,11 +1574,17 @@
 
     $("cardPlayWord").onclick = () => {
       const item = practiceDeck[practiceIdx];
-      if (item) playAudio(item.wordAudio, $("cardPlayWord"), item.word);
+      if (!item) return;
+      lastEchoTargetId = item.id;
+      lastEchoKind = "word";
+      playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     };
     $("cardPlayEx").onclick = () => {
       const item = practiceDeck[practiceIdx];
-      if (item) playAudio(item.exAudio, $("cardPlayEx"), item.ex);
+      if (!item) return;
+      lastEchoTargetId = item.id;
+      lastEchoKind = "ex";
+      playAudio(item.exAudio, $("cardPlayEx"), item.ex);
     };
     $("cardRecordBtn").onclick = toggleEchoRecording;
     $("echoPlaySelfBtn").onclick = playSelfRecording;
@@ -1448,7 +1600,10 @@
     $("revealBtn").onclick = revealCardAnswer;
     $("blindHint").onclick = () => {
       const item = practiceDeck[practiceIdx];
-      if (item) playAudio(item.wordAudio, $("cardPlayWord"), item.word);
+      if (!item) return;
+      lastEchoTargetId = item.id;
+      lastEchoKind = "word";
+      playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     };
 
     $("prevCardBtn").onclick = () => stepPracticeCard(-1);
@@ -1824,6 +1979,19 @@
     wireSeg("fontSeg", "data-font", "font");
     wireSeg("sfxSeg", "data-sfx", "sfx");
 
+    if ($("refreshAppBtn")) {
+      $("refreshAppBtn").onclick = () => {
+        playSfx("tap");
+        try {
+          const url = new URL(global.location.href);
+          url.searchParams.set("v", String(Date.now()));
+          global.location.replace(url.toString());
+        } catch (_) {
+          global.location.reload();
+        }
+      };
+    }
+
     $("exportProgressBtn").onclick = async () => {
       const payload = JSON.stringify({
         v: 1,
@@ -1882,6 +2050,7 @@
     renderDictionary();
     renderPracticeCard();
     renderStatsView();
+    refreshBroadcast(false);
   }
 
   // ---------------- NAVIGATION, TOP BAR & INFO MODALS ----------------
@@ -1903,6 +2072,7 @@
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
     if (tabName === "stats") renderStatsView();
+    refreshBroadcast(false);
     playSfx("tap");
   }
 
@@ -1929,7 +2099,10 @@
       playSfx("tap");
     };
 
-    $("bulletinBar").onclick = () => $("bulletinBar").classList.add("hidden");
+    $("bulletinBar").onclick = () => {
+      bulletinDismissed = true;
+      $("bulletinBar").classList.add("hidden");
+    };
   }
 
   function bindInfoModals() {
@@ -1977,6 +2150,7 @@
     preloadAudio,
     playSfx,
     showBulletin,
+    refreshBroadcast,
     recordPractice,
     addKettlePoints,
     confetti,
@@ -1986,6 +2160,7 @@
       if (activeTab === "garden" && bridge.setActive) bridge.setActive(true);
       const dot = $("gamesGiftDot");
       if (dot && bridge.hasPendingGifts) dot.classList.toggle("hidden", !bridge.hasPendingGifts());
+      refreshBroadcast(true);
     },
   };
 

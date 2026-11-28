@@ -369,6 +369,65 @@
     return global.TeaGardenArt;
   }
 
+  function countUnclaimedGifts() {
+    const dg = state.dailyGames || {};
+    return ["cloze", "para", "listen", "sentence"].filter((k) => !dg[k]).length;
+  }
+
+  function getBroadcastSummary() {
+    const sulkingNames = [];
+    const crankyNames = [];
+    state.unlockedPets.forEach((pid) => {
+      const ps = state.petStates[pid];
+      const meta = PET_CATALOG.find((x) => x.id === pid);
+      if (!ps || !meta) return;
+      if (ps.sulking) sulkingNames.push(meta.name);
+      else if (ps.cranky && state.activePets.includes(pid)) crankyNames.push(meta.name);
+    });
+
+    if (sulkingNames.length) {
+      return {
+        tone: "danger",
+        text: `😿 ${sulkingNames.join(", ")} popped next door for biscuits — tap 🐾 Cat House to lure back with 1 🐟!`,
+      };
+    }
+    if (crankyNames.length) {
+      return {
+        tone: "alert",
+        text: `🍽️ ${crankyNames.join(", ")} looks peckish today! Tap a cat in the Tea Garden to feed 🐟.`,
+      };
+    }
+
+    const now = virtualNowMs(state.dayOffset);
+    const thirstyFlowers = state.plots.filter((pl) => {
+      if (!pl || pl.type !== "flower") return false;
+      const ret = App().getRetentionPct ? App().getRetentionPct(pl.wordId) : null;
+      return (ret !== null && ret < 70) || pl.expiresAtMs - now < 12 * 3600 * 1000;
+    }).length;
+
+    if (thirstyFlowers > 0) {
+      return {
+        tone: "alert",
+        text: `💧 ${thirstyFlowers} Word Flower${thirstyFlowers === 1 ? "" : "s"} need Water-by-Recall in your Tea Garden!`,
+      };
+    }
+
+    const weather = state.rain
+      ? "🌧️ British Drizzle (cats dry on porch)"
+      : (TIME_LABELS[state.timeOfDay] || TIME_LABELS.day);
+    const activeCnt = state.activePets.length;
+    return {
+      tone: "info",
+      weather,
+      catsText: `🐱 ${activeCnt} cat${activeCnt === 1 ? "" : "s"} roaming`,
+      giftsLeft: countUnclaimedGifts(),
+    };
+  }
+
+  function pingBroadcast() {
+    if (App().refreshBroadcast) App().refreshBroadcast(false);
+  }
+
   function init() {
     bindUI();
     reconcileCalendarDay();
@@ -400,6 +459,7 @@
         setActive,
         openGamesModal,
         getVirtualNowMs: () => virtualNowMs(state.dayOffset),
+        getBroadcastSummary,
         grantKettleBonus: () => {
           state.food += 1;
           state.seeds += 1;
@@ -419,6 +479,7 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
+          pingBroadcast();
         },
         resetState: () => {
           localStorage.removeItem(STORAGE_KEY);
@@ -427,6 +488,7 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
+          pingBroadcast();
         },
         hasPendingGifts,
       });
@@ -517,6 +579,8 @@
       );
     } else if (state.rain && App().showBulletin) {
       App().showBulletin(RAIN_PHRASES[Math.floor(Math.random() * RAIN_PHRASES.length)], "info");
+    } else {
+      pingBroadcast();
     }
   }
 
@@ -693,7 +757,7 @@
     }
   }
 
-  // ---------------- RENDER LOOP (TRUE VIEWPORT ASPECT, ZERO STRETCH) ----------------
+  // ---------------- RENDER LOOP ----------------
   function setActive(active) {
     isTabVisible = Boolean(active);
     if (isTabVisible) {
@@ -1040,6 +1104,7 @@
         state.plots[idx] = null;
         saveState();
         closeGardenDrawer();
+        pingBroadcast();
       };
       scrollDrawerIntoView();
       return;
@@ -1095,6 +1160,7 @@
     saveState();
     renderResourceBar();
     checkAchievements();
+    pingBroadcast();
     if (App().playSfx) App().playSfx("plant");
     openPlotDrawer(idx);
   }
@@ -1229,6 +1295,7 @@
     saveState();
     renderResourceBar();
     checkAchievements();
+    pingBroadcast();
     if (App().playSfx) App().playSfx("good");
   }
 
@@ -1239,6 +1306,7 @@
     saveState();
     renderResourceBar();
     checkAchievements();
+    pingBroadcast();
     if (App().playSfx) App().playSfx("tap");
   }
 
@@ -1307,6 +1375,7 @@
         syncRuntimePets();
         renderResourceBar();
         checkAchievements();
+        pingBroadcast();
         if (App().confetti) App().confetti();
         if (App().playSfx) App().playSfx("levelup");
         openPetHouseModal();
@@ -1328,6 +1397,7 @@
         syncRuntimePets();
         renderResourceBar();
         checkAchievements();
+        pingBroadcast();
         openPetHouseModal();
       };
     });
@@ -1348,6 +1418,7 @@
         saveState();
         syncRuntimePets();
         renderResourceBar();
+        pingBroadcast();
         if (App().playSfx) App().playSfx("purr");
         openPetHouseModal();
       };
@@ -1406,8 +1477,7 @@
   }
 
   function hasPendingGifts() {
-    const dg = state.dailyGames || {};
-    return !(dg.cloze && dg.para && dg.listen && dg.sentence);
+    return countUnclaimedGifts() > 0;
   }
 
   function renderResourceBar() {
@@ -1962,6 +2032,7 @@
     renderResourceBar();
     updateGameBadges();
     checkAchievements();
+    pingBroadcast();
 
     if (App().addKettlePoints) App().addKettlePoints(4);
     if (ratio >= 0.7 && App().confetti) App().confetti();
@@ -2026,6 +2097,7 @@
         state.timeOfDay = TIME_CYCLE[(i + 1) % TIME_CYCLE.length];
         saveState();
         updateWeatherLabel();
+        pingBroadcast();
         if (App().playSfx) App().playSfx("tap");
       };
     }
@@ -2038,6 +2110,7 @@
         saveState();
         renderResourceBar();
         checkAchievements();
+        pingBroadcast();
         if (App().playSfx) App().playSfx("good");
       };
     }
@@ -2107,6 +2180,7 @@
         });
         saveState();
         checkAchievements();
+        pingBroadcast();
         if (App().confetti) App().confetti();
         if (App().showBulletin) App().showBulletin("🐾 All 10 Tea-Garden cats unlocked in the Cat House!", "info", true);
       };
@@ -2130,7 +2204,9 @@
         saveState();
         updateWeatherLabel();
         if (state.rain && App().showBulletin) {
-          App().showBulletin(RAIN_PHRASES[Math.floor(Math.random() * RAIN_PHRASES.length)], "info");
+          App().showBulletin(RAIN_PHRASES[Math.floor(Math.random() * RAIN_PHRASES.length)], "info", true);
+        } else {
+          pingBroadcast();
         }
       };
     }
@@ -2149,6 +2225,7 @@
         saveState();
         updateCheatClockBadge();
         if (App().refreshViews) App().refreshViews();
+        pingBroadcast();
       };
     }
   }
