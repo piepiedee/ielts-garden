@@ -1,6 +1,6 @@
 /* ==========================================================================
    app.js — IELTS 7.5 Tea Garden Core Engine
-   iOS PWA Audio Guard, Ebbinghaus Curve, Smart Compare & Broadcast Marquee
+   Ebbinghaus Curve, Smart Sentence/Word Compare, Echo-Studio & Broadcast
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -193,13 +193,9 @@
     } catch (_) {}
   }
 
-  // ---------------- iOS STANDALONE PWA AUDIO UNLOCK ----------------
-  function promotePlaybackSession() {
-    try {
-      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
-        navigator.audioSession.type = "playback";
-      }
-    } catch (_) {}
+  // ---------------- SAFE AUDIO LIFECYCLE (RECORDING-SAFE!) ----------------
+  function isRecordingNow() {
+    return Boolean(mediaRecorder && mediaRecorder.state === "recording");
   }
 
   function getOrCreateAudioCtx() {
@@ -213,39 +209,12 @@
     }
   }
 
-  function ensureAudioUnlocked() {
-    promotePlaybackSession();
-    const ctx = getOrCreateAudioCtx();
-    if (!ctx) return;
-    if (ctx.state !== "running") {
-      ctx.resume().catch(() => {});
-      try {
-        const buf = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(0);
-      } catch (_) {}
-    }
-  }
-
-  function installIosAudioGuards() {
-    promotePlaybackSession();
-    const unlockOnce = () => ensureAudioUnlocked();
-    document.addEventListener("pointerdown", unlockOnce, { capture: true, passive: true });
-    document.addEventListener("touchstart", unlockOnce, { capture: true, passive: true });
+  function installAudioLifecycleGuards() {
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        promotePlaybackSession();
+      if (document.visibilityState === "visible" && !isRecordingNow()) {
         if (audioCtx && audioCtx.state !== "running") {
           audioCtx.resume().catch(() => {});
         }
-      }
-    });
-    global.addEventListener("pageshow", () => {
-      promotePlaybackSession();
-      if (audioCtx && audioCtx.state !== "running") {
-        audioCtx.resume().catch(() => {});
       }
     });
   }
@@ -295,7 +264,7 @@
       navigator.storage.persist().catch(() => {});
     }
 
-    installIosAudioGuards();
+    installAudioLifecycleGuards();
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
@@ -570,8 +539,7 @@
   }
 
   function playSfx(kind) {
-    if (appState.prefs.sfx === "off") return;
-    promotePlaybackSession();
+    if (appState.prefs.sfx === "off" || isRecordingNow()) return;
     const ctx = getOrCreateAudioCtx();
     if (!ctx) return;
 
@@ -645,7 +613,6 @@
   }
 
   function playAudio(url, btnEl, fallbackText) {
-    ensureAudioUnlocked();
     audioPlayToken += 1;
     const token = audioPlayToken;
     clearPlayingBtn();
@@ -710,7 +677,9 @@
     const curItem = practiceDeck[practiceIdx];
 
     if (mediaRecorder && mediaRecorder.state === "recording") {
-      mediaRecorder.stop();
+      try {
+        mediaRecorder.stop();
+      } catch (_) {}
       return;
     }
 
@@ -719,7 +688,6 @@
       return;
     }
 
-    // Lock in whether user was last listening to Word or Sentence on this card
     const targetIsSentence =
       curItem &&
       lastEchoTargetId === curItem.id &&
@@ -728,6 +696,16 @@
     recordedKind = targetIsSentence ? "ex" : "word";
 
     try {
+      // Stop playback and pause Web Audio before opening the iOS mic stream
+      sharedAudio.pause();
+      clearPlayingBtn();
+      if (audioCtx && audioCtx.state === "running") {
+        try { await audioCtx.suspend(); } catch (_) {}
+      }
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "auto";
+      } catch (_) {}
+
       recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       activeRecMime = detectSupportedRecMime();
       recChunks = [];
@@ -738,6 +716,18 @@
         if (e.data && e.data.size > 0) recChunks.push(e.data);
       };
 
+      mediaRecorder.onerror = (ev) => {
+        clearTimeout(recStopTimer);
+        if (recStream) {
+          recStream.getTracks().forEach((t) => t.stop());
+          recStream = null;
+        }
+        recBtn.classList.remove("recording");
+        statusEl.classList.remove("hidden");
+        const msg = ev && ev.error ? ev.error.message : "Recorder error";
+        statusEl.textContent = `⚠️ Recording failed: ${msg}`;
+      };
+
       mediaRecorder.onstop = () => {
         clearTimeout(recStopTimer);
         if (recStream) {
@@ -746,11 +736,11 @@
         }
         recBtn.classList.remove("recording");
 
-        // Restore iOS speaker playback route after mic closes
-        setTimeout(() => {
-          promotePlaybackSession();
-          ensureAudioUnlocked();
-        }, 60);
+        if (!recChunks.length) {
+          statusEl.classList.remove("hidden");
+          statusEl.textContent = "⚠️ No audio captured — speak briefly, then tap 🎤 to finish.";
+          return;
+        }
 
         const finalMime = mediaRecorder.mimeType || activeRecMime || "audio/mp4";
         const blob = new Blob(recChunks, { type: finalMime });
@@ -765,7 +755,11 @@
           : "✅ Word recorded! Tap 🗣️ (you) or 🔁 (native word → you)";
       };
 
-      mediaRecorder.start(200);
+      try {
+        mediaRecorder.start(200);
+      } catch (_) {
+        mediaRecorder.start();
+      }
       recBtn.classList.add("recording");
       statusEl.classList.remove("hidden");
       statusEl.textContent = recordedKind === "ex"
@@ -776,8 +770,16 @@
       recStopTimer = setTimeout(() => {
         if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
       }, 10000);
-    } catch (_) {
-      showBulletin("🎤 Microphone access denied — check browser permissions.", "alert", true);
+    } catch (err) {
+      if (recStream) {
+        recStream.getTracks().forEach((t) => t.stop());
+        recStream = null;
+      }
+      recBtn.classList.remove("recording");
+      const reason = err && err.name ? `${err.name}: ${err.message || ""}` : "Microphone permission needed";
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `🎤 ${reason}`;
+      showBulletin(`🎤 Mic issue (${reason})`, "alert", true);
     }
   }
 
