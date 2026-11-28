@@ -1,9 +1,13 @@
 /* ==========================================================================
 <<<<<<< HEAD
+<<<<<<< HEAD
    app.js — IELTS 7.5 Tea Garden Core Engine (v2.3)
    5-Tab Hub · Zero-Leak Audio · Overnight PWA Sync · Smart UK/US Search
 =======
    app.js — IELTS 7.5 Tea Garden Core Engine (v2.1)
+=======
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2)
+>>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
    5-Tab Hub, Temp Global Search + 30-History, Granular Typography & Study Log
 >>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
    ========================================================================== */
@@ -66,6 +70,7 @@
     "archaeology", "encyclopaedia", "neighbourhood", "manuscript",
   ]);
 
+  // Irregular English forms for accurate sentence word highlighting
   const IRREGULAR_MAP = {
     arise: ["arose", "arisen", "arising"],
     bear: ["bore", "borne", "bearing"],
@@ -281,7 +286,7 @@
         podUnit: "ALL",
       },
       prefs: {
-        theme: "auto",
+        theme: "auto", // Night mode defaults to Auto!
         density: "compact",
         font: "sans",
         sfx: "on",
@@ -660,6 +665,7 @@
     const variants = new Set([clean]);
     if (!clean) return [];
 
+    // Single-word inflections & irregulars
     if (!clean.includes(" ")) {
       if (IRREGULAR_MAP[clean]) IRREGULAR_MAP[clean].forEach((v) => variants.add(v));
       if (clean.endsWith("y") && clean.length >= 4 && !/[aeiou]y$/.test(clean)) {
@@ -678,9 +684,11 @@
         variants.add(`${clean}ed`);
         variants.add(`${clean}ing`);
       }
+      // UK/US -ise/-ize variants
       if (clean.endsWith("ise")) variants.add(clean.replace(/ise$/, "ize"));
       if (clean.endsWith("our")) variants.add(clean.replace(/our$/, "or"));
     } else {
+      // Multi-word collocation/idiom verb variations (e.g., "strike a balance" -> "struck a balance")
       const tokens = clean.split(/\s+/);
       const first = tokens[0];
       const rest = tokens.slice(1).join(" ");
@@ -696,6 +704,7 @@
         variants.add(`${first}ed ${rest}`);
         variants.add(`${first}ing ${rest}`);
       }
+      // Placeholder phrases like "take something for granted"
       if (clean.includes("something") || clean.includes("one's")) {
         tokens.forEach((t) => {
           if (t.length >= 4 && !["something", "one's", "with", "from", "into", "that"].includes(t)) {
@@ -713,43 +722,26 @@
     if (!ex) return "";
     const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const cls = `ex-hl ${esc(level || "")}`;
-    const safeEx = esc(ex);
-    const cleanW = (word || "").trim();
-
-    // Full-idiom placeholder match ("fulfil one's potential" -> "fulfil their potential", "take something for granted")
-    if (cleanW && (/\bone's\b/i.test(cleanW) || /\bsomething\b/i.test(cleanW))) {
-      const parts = cleanW.split(/\s+/).map((tok, idx) => {
-        const low = tok.toLowerCase();
-        if (low === "one's") return "(?:my|your|his|her|their|our|its|one's)";
-        if (low === "something") return "[a-z0-9'’\\s-]{1,34}";
-        if (idx === 0 && IRREGULAR_MAP[low]) {
-          return `(?:${[low, ...IRREGULAR_MAP[low]].map(escRx).join("|")})`;
-        }
-        return escRx(tok);
-      });
-      const phRx = new RegExp(`\\b(${parts.join("\\s+")})\\b`, "gi");
-      if (phRx.test(safeEx)) {
-        return safeEx.replace(new RegExp(`\\b(${parts.join("\\s+")})\\b`, "gi"), `<span class="${cls}">$1</span>`);
-      }
-    }
-
     const variants = buildWordVariants(word);
+
     for (const v of variants) {
       const rx = new RegExp(`\\b(${escRx(v)})\\b`, "gi");
-      if (rx.test(safeEx)) {
-        return safeEx.replace(new RegExp(`\\b(${escRx(v)})\\b`, "gi"), `<span class="${cls}">$1</span>`);
+      if (rx.test(ex)) {
+        return esc(ex).replace(new RegExp(`\\b(${escRx(v)})\\b`, "gi"), `<span class="${cls}">$1</span>`);
       }
     }
 
+    // Fallback prefix-stem highlight for long single words
+    const cleanW = (word || "").trim();
     if (cleanW && !cleanW.includes(" ") && cleanW.length >= 5) {
       const stem = /[ey]$/.test(cleanW) ? cleanW.slice(0, -1) : cleanW;
       const stemRx = new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi");
-      if (stemRx.test(safeEx)) {
-        return safeEx.replace(new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi"), `<span class="${cls}">$1</span>`);
+      if (stemRx.test(ex)) {
+        return esc(ex).replace(new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi"), `<span class="${cls}">$1</span>`);
       }
     }
 
-    return safeEx;
+    return esc(ex);
   }
 
   function posClass(pos) {
@@ -813,6 +805,7 @@
     const metaTheme = $("themeColorMeta");
     if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[effectiveTheme] || "#1a5840");
 
+    // Animal-only speed circle icon (no text numbers!)
     const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
     sharedAudio.playbackRate = spd;
     const spdBtn = $("speedToggle");
@@ -839,10 +832,6 @@
     syncSegActive("searchScopeRow", "data-scope", p.searchScope);
     syncSearchScopeUi();
     syncStickyOffsets();
-
-    if (gardenBridge && gardenBridge.syncTheme) {
-      gardenBridge.syncTheme();
-    }
   }
 
   function syncSegActive(containerId, attr, val) {
@@ -1272,6 +1261,7 @@
     const prevCount = appState.daily[tKey] || 0;
     appState.daily[tKey] = prevCount + 1;
 
+    // Lightweight 200-entry capped ring buffer for Study Log audit trail
     const wordObj = vocab.find((w) => w.id === wordId);
     if (wordObj) {
       appState.historyLog.unshift({
@@ -1391,6 +1381,7 @@
     const starred = new Set(appState.starred);
     const f = appState.filters;
 
+    // Searching temporarily searches across ALL entries without erasing saved filters!
     if (qRawLow) {
       return vocab.filter((w) => {
         if (scope === "word") return normalizeSearch(w.word).includes(qNorm);
@@ -2131,7 +2122,6 @@
       if (shadowRunning) {
         stopAutoShadow();
       } else {
-        if (podPlaying) pausePodcast();
         shadowRunning = true;
         $("autoShadowBtn").classList.add("running");
         runShadowStep();
@@ -2178,6 +2168,7 @@
     $("markKnownBtn").onclick = () => { if (!swipeBusy) rateCurrentCard("good"); };
     $("quickMixBtn").onclick = startFiveMinMix;
 
+    // Full-card swipe (including peek/badge top row — skips only real buttons/inputs)
     const card = $("studyCard");
     let startX = 0;
     let startY = 0;
@@ -2248,7 +2239,7 @@
     card.addEventListener("lostpointercapture", endSwipe);
   }
 
-  // ---------------- PODCAST (SLIDING WINDOW AROUND ACTIVE INDEX + AUTO-SCROLL) ----------------
+  // ---------------- PODCAST (DEFAULTS: WORD+SENTENCE & ALL + AUTO-SCROLL SYNC) ----------------
   function rebuildPodQueue() {
     const starred = new Set(appState.starred);
     const f = appState.filters;
@@ -2286,24 +2277,15 @@
     }
 
     if (listEl) {
-      const winSize = 120;
-      const winStart = podQueue.length > winSize
-        ? Math.max(0, Math.min(podQueue.length - winSize, podIdx - 40))
-        : 0;
-      const renderItems = podQueue.slice(winStart, winStart + winSize);
-
-      listEl.innerHTML = renderItems.map((w, localIdx) => {
-        const gIdx = winStart + localIdx;
-        return `
-          <button class="pod-q-item ${gIdx === podIdx ? "playing" : ""}" data-pod-idx="${gIdx}">
-            <div class="pod-q-left">
-              <strong>${gIdx + 1}. ${esc(w.word)} ${w.ipa ? `<span style="font-weight:500;color:var(--muted);">${esc(w.ipa)}</span>` : ""}</strong>
-              <span>${esc(w.def)}</span>
-            </div>
-            <div class="pod-q-right">${gIdx === podIdx && podPlaying ? "🔊" : w.level}</div>
-          </button>`;
-      }).join("");
-
+      const renderItems = podQueue.slice(0, 120);
+      listEl.innerHTML = renderItems.map((w, idx) => `
+        <button class="pod-q-item ${idx === podIdx ? "playing" : ""}" data-pod-idx="${idx}">
+          <div class="pod-q-left">
+            <strong>${esc(w.word)} ${w.ipa ? `<span style="font-weight:500;color:var(--muted);">${esc(w.ipa)}</span>` : ""}</strong>
+            <span>${esc(w.def)}</span>
+          </div>
+          <div class="pod-q-right">${idx === podIdx && podPlaying ? "🔊" : w.level}</div>
+        </button>`).join("");
       listEl.querySelectorAll("[data-pod-idx]").forEach((b) => {
         b.onclick = () => {
           podIdx = Number(b.dataset.podIdx);
@@ -2311,6 +2293,7 @@
         };
       });
 
+      // Auto-scroll and focus active playing word inside queue
       const activeEl = listEl.querySelector(".pod-q-item.playing");
       if (activeEl && !$("podcastModal").classList.contains("hidden")) {
         activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2745,8 +2728,11 @@
         if (parsed.garden && gardenBridge) {
           gardenBridge.importState(parsed.garden);
         }
+<<<<<<< HEAD
         lastVisibleDayKey = todayKey();
         renderSearchHistory();
+=======
+>>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
         renderDictSubMenu();
         renderPracticeSubMenu();
         renderPodSubMenu();
@@ -2763,11 +2749,13 @@
       if (!global.confirm("Reset all Ebbinghaus SRS, streaks, and Tea Garden progress?")) return;
       localStorage.removeItem(APP_STORAGE_KEY);
       appState = defaultAppState();
+<<<<<<< HEAD
       lastUrgentMsg = "";
       lastVisibleDayKey = todayKey();
+=======
+>>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
       if (gardenBridge) gardenBridge.resetState();
       applyAllPrefs();
-      renderSearchHistory();
       renderDictSubMenu();
       renderPracticeSubMenu();
       renderPodSubMenu();
@@ -2787,6 +2775,7 @@
 
   // ---------------- NAVIGATION, TOP BAR & INFO MODALS ----------------
   function switchTab(tabName) {
+    // Auto-clear temporary search when leaving Dictionary so saved filters return!
     if (activeTab === "dict" && tabName !== "dict") {
       clearTempSearch();
     }
@@ -2899,8 +2888,6 @@
     buildWordVariants,
     isSpellingTrap,
     getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
-    getThemeMode: () => appState.prefs.theme || "auto",
-    pausePodcast,
     playAudio,
     preloadAudio,
     playSfx,
