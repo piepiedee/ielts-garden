@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine
-   Ebbinghaus Curve, Smart Sentence/Word Compare, Echo-Studio & Broadcast
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2)
+   5-Tab Hub, Temp Global Search + 30-History, Granular Typography & Study Log
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -9,6 +9,8 @@
   const DAILY_GOAL = 15;
   const KETTLE_GOAL = 15;
   const PAGE_SIZE = 50;
+  const MAX_SEARCH_HIST = 30;
+  const MAX_STUDY_LOG = 200;
   const DAY_MS = 24 * 3600 * 1000;
   const SRS_DAYS = [0, 1, 3, 7, 15];
   const SRS_ICONS = ["🌱", "🌿", "🌸", "🌳", "👑"];
@@ -20,6 +22,16 @@
     Writing: "Write",
     Speaking: "Speak",
   };
+
+  const POS_FILTERS = [
+    { key: "ALL", label: "✨ All Words" },
+    { key: "n.", label: "n. Nouns" },
+    { key: "v.", label: "v. Verbs" },
+    { key: "adj.", label: "adj. Adjectives" },
+    { key: "adv.", label: "adv. Adverbs" },
+    { key: "phr.", label: "phr. Idioms & Chunks" },
+    { key: "TRAP", label: "⚠️ Spelling Traps" },
+  ];
 
   const THEME_META_COLORS = {
     sage: "#1a5840",
@@ -42,35 +54,114 @@
     "archaeology", "encyclopaedia", "neighbourhood", "manuscript",
   ]);
 
+  // Irregular English forms for accurate sentence word highlighting
+  const IRREGULAR_MAP = {
+    arise: ["arose", "arisen", "arising"],
+    bear: ["bore", "borne", "bearing"],
+    begin: ["began", "begun", "beginning"],
+    break: ["broke", "broken", "breaking"],
+    bring: ["brought", "bringing"],
+    build: ["built", "building"],
+    catch: ["caught", "catching"],
+    choose: ["chose", "chosen", "choosing"],
+    come: ["came", "coming"],
+    cut: ["cutting"],
+    draw: ["drew", "drawn", "drawing"],
+    drive: ["drove", "driven", "driving"],
+    eat: ["ate", "eaten", "eating"],
+    fall: ["fell", "fallen", "falling"],
+    feel: ["felt", "feeling"],
+    find: ["found", "finding"],
+    forbid: ["forbade", "forbidden", "forbidding"],
+    forget: ["forgot", "forgotten", "forgetting"],
+    give: ["gave", "given", "giving"],
+    go: ["went", "gone", "going"],
+    grow: ["grew", "grown", "growing"],
+    have: ["has", "had", "having"],
+    hold: ["held", "holding"],
+    keep: ["kept", "keeping"],
+    know: ["knew", "known", "knowing"],
+    lead: ["led", "leading"],
+    leave: ["left", "leaving"],
+    lose: ["lost", "losing"],
+    make: ["made", "making"],
+    mean: ["meant", "meaning"],
+    meet: ["met", "meeting"],
+    overcome: ["overcame", "overcoming"],
+    overtake: ["overtook", "overtaken", "overtaking"],
+    pay: ["paid", "paying"],
+    put: ["putting"],
+    rise: ["rose", "risen", "rising"],
+    run: ["ran", "running"],
+    see: ["saw", "seen", "seeing"],
+    seek: ["sought", "seeking"],
+    send: ["sent", "sending"],
+    set: ["setting"],
+    show: ["showed", "shown", "showing"],
+    shrink: ["shrank", "shrunk", "shrinking"],
+    spend: ["spent", "spending"],
+    spread: ["spreading"],
+    stand: ["stood", "standing"],
+    stick: ["stuck", "sticking"],
+    strike: ["struck", "striking"],
+    take: ["took", "taken", "taking"],
+    teach: ["taught", "teaching"],
+    tell: ["told", "telling"],
+    think: ["thought", "thinking"],
+    understand: ["understood", "understanding"],
+    undergo: ["underwent", "undergone", "undergoing"],
+    uphold: ["upheld", "upholding"],
+    wear: ["wore", "worn", "wearing"],
+    win: ["won", "winning"],
+    write: ["wrote", "written", "writing"],
+    criterion: ["criteria"],
+    phenomenon: ["phenomena"],
+    medium: ["media"],
+    analysis: ["analyses"],
+    hypothesis: ["hypotheses"],
+    basis: ["bases"],
+    crisis: ["crises"],
+    entity: ["entities"],
+    subsidy: ["subsidies"],
+  };
+
   const INFO_GUIDES = {
     dict: {
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
-        ["🔍", "Search across English words, Chinese meanings, British IPA, paraphrases, and examples (UK/US spellings both match!)."],
-        ["▾ / 🩹", "Tap a Skill chip to drop down its IELTS Units (tap outside to close), or tap 🩹 for Tricky words missed 2+ times."],
-        ["🧠", "Retention pills show real-time Ebbinghaus memory strength (drops toward 70% at your next due review)."],
-        ["⇄", "Green Paraphrase badges show Band 7.5 upgrades & Reading/Writing synonym pairs."],
-        ["🔊 / 💬", "Tap to hear British neural audio (en-GB-SoniaNeural); toggle 🐇 1.0× / 🐢 0.8× at the top right."],
+        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches."],
+        ["All ▾ / Skill ▾", "Tap All ▾ to filter by Noun, Verb, Adj, Chunk, or Spelling Traps; tap a Skill chip for its Units (saved automatically!)."],
+        ["⚡ Temp Search", "Typing searches across all words temporarily without wiping your filters—tap ✕ or switch tabs to restore them."],
+        ["🧠 / ⇄", "Real-time Ebbinghaus retention % and Band 7.5 Paraphrase pairs."],
+        ["🔊 / 💬", "Hear British neural audio; flip Left/Right thumb position & text sizes inside Tab 5 Advanced Controls."],
       ],
     },
     practice: {
       title: "ⓘ Read Aloud, Recall & Echo-Studio",
       rows: [
-        ["👈 / 👉", "Swipe Right (✅ Known) to lift Ebbinghaus stability (1d→3d→7d→15d); swipe Left (🔁 Review) to re-queue."],
-        ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively recall the exact Band 7.5 English word!"],
-        ["⚡ / 🎧", "⚡ Auto-Plays audio on new cards; 🎧 Blind Mode hides text for pure IELTS Listening."],
-        ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 automatically compares whichever one you just practised!"],
+        ["👈 / 👉", "Swipe anywhere on the card (Right = ✅ Known, Left = 🔁 Review) to lift Ebbinghaus stability (1d→3d→7d→15d)."],
+        ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively produce the Band 7.5 English word!"],
+        ["⚡ / 🎧 / ▶️", "⚡ Auto-Plays audio; 🎧 Blind Mode hides text; ▶️ runs Auto-Shadowing with speaking pauses."],
+        ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 compares whichever one you just played!"],
         ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 🐟 +1 🌱)! 5-Min-Mix targets fading (<72%) & tricky words."],
+      ],
+    },
+    games: {
+      title: "ⓘ IELTS Games & Badges Hub",
+      rows: [
+        ["🟢 / 🔵 / 🔥", "Switch between Band 6.5 Warmup, Band 7.5 Core, and Band 8.0+ Hard (pure context & extra seeds!)."],
+        ["⌨️ Spelling", "Dedicated Spelling Challenge sharpens exact British dictation on notorious IELTS traps."],
+        ["⏰ / 🩹", "Use ⏰ Fading or 🩹 Tricky chips to drill the exact words slipping down your Ebbinghaus curve."],
+        ["🏆 Badges", "All 8 Tea-Garden achievements & wildlife unlocks live right below the game tiles."],
       ],
     },
     garden: {
       title: "ⓘ English Cottage Tea Garden",
       rows: [
-        ["⇆", "Drag horizontally across 3 cozy zones: Willow Duck Pond → 9×4 Word Meadow → Sheltered Tea Porch."],
-        ["🌸 / 💧", "Word Flowers link to real IELTS words & droop when Ebbinghaus retention dips—answer a 1-tap recall check to water them!"],
-        ["🐱", "Tap roaming cats to check Tummy/Energy/Joy, read their diary, or feed 🐟 (3×/day grants golden sparkles!)."],
-        ["🎮", "Open Mini-Games at top-right (includes Type-It Spelling Boss in Listening!) to earn ❤️, 🐟, 🌱 & 💧."],
-        ["🌙 / 🌧️", "Cycle sky with 🌤️! Catch 🌠 Shooting Stars at night; cats shelter dry on the porch when it rains."],
+        ["⇆", "Drag horizontally across Willow Duck Pond → 9×4 Word Meadow → Sheltered Tea Porch."],
+        ["🌸 / 💬", "Blooming Word Flowers call out words gently (max 3 bubbles) and droop if memory dips—tap to Water-by-Recall!"],
+        ["🗓️ Seasons", "Skies, weather & holiday props adapt automatically to clock, season, and calendar holidays."],
+        ["🐱", "Crumpet the Calico leads up to 10 collectible cats (limit configurable in Tab 5 Advanced Controls)."],
       ],
     },
   };
@@ -82,15 +173,12 @@
   let gardenBridge = null;
 
   let activeTab = "dict";
-  let dictFilter = "ALL";
-  let dictUnit = "ALL";
-  let dictUnitOpen = false;
+  let dictSubOpen = false;
   let dictPage = 1;
   let spotlightEntry = null;
+  let searchDropOpen = false;
 
-  let practiceFilter = "ALL";
-  let practiceUnit = "ALL";
-  let practiceUnitOpen = false;
+  let practiceSubOpen = false;
   let practiceDeck = [];
   let practiceIdx = 0;
   let cardRevealed = false;
@@ -101,9 +189,8 @@
   let currentPlayingBtn = null;
   let audioPlayToken = 0;
 
-  // Smart Echo-Studio target memory (word vs sentence)
   let lastEchoTargetId = null;
-  let lastEchoKind = "word"; // "word" | "ex"
+  let lastEchoKind = "word";
   let recordedKind = "word";
 
   let shadowRunning = false;
@@ -116,19 +203,19 @@
   let selfAudioUrl = null;
   let activeRecMime = "";
 
-  let podFilter = "ALL";
-  let podUnit = "ALL";
-  let podUnitOpen = false;
-  let podMode = "word";
-  let podLen = 15;
+  // Podcast defaults: Word + Sentence ("both") & All ("0")
+  let podSubOpen = false;
+  let podMode = "both";
+  let podLen = 0;
   let podQueue = [];
   let podIdx = 0;
   let podPlaying = false;
   let podTimer = null;
 
   let audioCtx = null;
-  let bulletinDismissed = false;
   let bulletinTimer = null;
+  let lastUrgentMsg = "";
+  let searchHistSaveTimer = null;
 
   function $(id) {
     return document.getElementById(id);
@@ -155,16 +242,35 @@
       starred: [],
       daily: {},
       kettle: 0,
+      searchHistory: [],
+      historyLog: [],
+      filters: {
+        dictSkill: "ALL",
+        dictPos: "ALL",
+        dictUnit: "ALL",
+        practiceSkill: "ALL",
+        practicePos: "ALL",
+        practiceUnit: "ALL",
+        podSkill: "ALL",
+        podPos: "ALL",
+        podUnit: "ALL",
+      },
       prefs: {
-        theme: "sage",
+        theme: "auto", // Night mode defaults to Auto!
         density: "compact",
-        size: "md",
         font: "sans",
         sfx: "on",
         speed: 1.0,
         autoPlay: false,
         blind: false,
         recallFlip: false,
+        hand: "right",
+        wsize: "md",
+        exsize: "md",
+        bsize: "md",
+        hsize: "md",
+        catLimit: 5,
+        searchScope: "all",
       },
     };
   }
@@ -180,6 +286,9 @@
         starred: Array.isArray(parsed.starred) ? parsed.starred : [],
         daily: parsed.daily && typeof parsed.daily === "object" ? parsed.daily : {},
         kettle: typeof parsed.kettle === "number" ? parsed.kettle : 0,
+        searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory.slice(0, MAX_SEARCH_HIST) : [],
+        historyLog: Array.isArray(parsed.historyLog) ? parsed.historyLog.slice(0, MAX_STUDY_LOG) : [],
+        filters: Object.assign({}, def.filters, parsed.filters || {}),
         prefs: Object.assign({}, def.prefs, parsed.prefs || {}),
       };
     } catch (_) {
@@ -193,7 +302,26 @@
     } catch (_) {}
   }
 
-  // ---------------- SAFE AUDIO LIFECYCLE (RECORDING-SAFE!) ----------------
+  // ---------------- STANDALONE MODE & STICKY OFFSETS ----------------
+  function isStandaloneMode() {
+    return (
+      (global.matchMedia && global.matchMedia("(display-mode: standalone)").matches) ||
+      global.navigator.standalone === true
+    );
+  }
+
+  function syncStickyOffsets() {
+    const standalone = isStandaloneMode();
+    document.documentElement.classList.toggle("is-standalone", standalone);
+    const topBar = document.querySelector(".top-bar");
+    const podBar = $("podcastBar");
+    const topH = standalone && topBar ? `${topBar.offsetHeight}px` : "0px";
+    const podH = podBar && !podBar.classList.contains("hidden") ? `${podBar.offsetHeight}px` : "0px";
+    document.documentElement.style.setProperty("--top-h", topH);
+    document.documentElement.style.setProperty("--pod-h", podH);
+  }
+
+  // ---------------- SAFE AUDIO LIFECYCLE ----------------
   function isRecordingNow() {
     return Boolean(mediaRecorder && mediaRecorder.state === "recording");
   }
@@ -268,6 +396,8 @@
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
+    syncStickyOffsets();
+    global.addEventListener("resize", syncStickyOffsets);
     bindTopBar();
     bindNavigation();
     bindDictControls();
@@ -283,13 +413,17 @@
     sharedAudio.addEventListener("error", clearPlayingBtn);
 
     await loadVocabData();
+    renderDictSubMenu();
+    renderPracticeSubMenu();
+    renderPodSubMenu();
     rebuildPracticeDeck(true);
     rebuildPodQueue();
     pickSpotlightWord();
     renderDictionary();
     renderPracticeCard();
     renderStatsView();
-    refreshBroadcast(true);
+    renderSearchHistory();
+    announceUrgentNews();
   }
 
   async function loadVocabData() {
@@ -321,7 +455,7 @@
     document.addEventListener(
       "touchend",
       (e) => {
-        const interactive = e.target.closest("button, a, input, select, canvas, .study-card, .hm-cell, .pod-info");
+        const interactive = e.target.closest("button, a, input, select, canvas, .study-card, .hm-cell, .pod-info, .adv-head");
         const now = Date.now();
         if (!interactive && now - lastTouchEnd <= 320) {
           e.preventDefault();
@@ -335,54 +469,71 @@
     });
   }
 
-  function closeAllUnitDropdowns() {
-    if (dictUnitOpen) {
-      dictUnitOpen = false;
-      renderDictUnits();
+  function closeAllDropdowns() {
+    if (dictSubOpen) {
+      dictSubOpen = false;
+      renderDictSubMenu();
     }
-    if (practiceUnitOpen) {
-      practiceUnitOpen = false;
-      renderPracticeUnits();
+    if (practiceSubOpen) {
+      practiceSubOpen = false;
+      renderPracticeSubMenu();
     }
-    if (podUnitOpen) {
-      podUnitOpen = false;
-      renderPodUnits();
+    if (podSubOpen) {
+      podSubOpen = false;
+      renderPodSubMenu();
+    }
+    if (searchDropOpen) {
+      searchDropOpen = false;
+      renderSearchDropdownState();
     }
   }
 
   function installDropdownDismiss() {
     document.addEventListener("pointerdown", (e) => {
-      if (dictUnitOpen && !e.target.closest("#dictUnitRow, #dictFilterRow .chip.has-sub")) {
-        dictUnitOpen = false;
-        renderDictUnits();
+      if (dictSubOpen && !e.target.closest("#dictSubMenu, #dictFilterRow .chip.has-sub")) {
+        dictSubOpen = false;
+        renderDictSubMenu();
       }
-      if (practiceUnitOpen && !e.target.closest("#practiceUnitRow, #practiceFilterRow .chip.has-sub")) {
-        practiceUnitOpen = false;
-        renderPracticeUnits();
+      if (practiceSubOpen && !e.target.closest("#practiceSubMenu, #practiceFilterRow .chip.has-sub")) {
+        practiceSubOpen = false;
+        renderPracticeSubMenu();
       }
-      if (podUnitOpen && !e.target.closest("#podUnitRow, #podFilterRow .chip.has-sub")) {
-        podUnitOpen = false;
-        renderPodUnits();
+      if (podSubOpen && !e.target.closest("#podSubMenu, #podFilterRow .chip.has-sub")) {
+        podSubOpen = false;
+        renderPodSubMenu();
+      }
+      if (searchDropOpen && !e.target.closest("#searchDropdown, #searchDropToggle")) {
+        searchDropOpen = false;
+        renderSearchDropdownState();
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeAllUnitDropdowns();
+      if (e.key === "Escape") closeAllDropdowns();
     });
   }
 
-  function syncSkillChipLabels(rowId, attrName, activeSkill, activeUnit, isOpen) {
+  function syncFilterChipLabels(rowId, attrName, skill, pos, unit, isOpen) {
     const row = $(rowId);
     if (!row) return;
-    row.querySelectorAll(".chip.has-sub").forEach((btn) => {
+    row.querySelectorAll(`[${attrName}]`).forEach((btn) => {
       const sk = btn.getAttribute(attrName);
-      const base = SKILL_SHORT_LABELS[sk] || sk;
-      const suffix = sk === activeSkill && activeUnit !== "ALL" ? ` · ${activeUnit}` : "";
-      btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">▾</i>`;
-      btn.classList.toggle("sub-open", Boolean(isOpen && sk === activeSkill));
+      btn.classList.toggle("active", sk === skill);
+      if (!btn.classList.contains("has-sub")) return;
+
+      if (sk === "ALL") {
+        const suffix = pos && pos !== "ALL" ? ` · ${pos}` : "";
+        btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.classList.toggle("sub-open", Boolean(isOpen && skill === "ALL"));
+      } else {
+        const base = SKILL_SHORT_LABELS[sk] || sk;
+        const suffix = sk === skill && unit !== "ALL" ? ` · ${unit}` : "";
+        btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.classList.toggle("sub-open", Boolean(isOpen && skill === sk));
+      }
     });
   }
 
-  // ---------------- WORD ANATOMY & HIGHLIGHTING ----------------
+  // ---------------- WORD ANATOMY & IRREGULAR/VARIATION HIGHLIGHTER ----------------
   function getWordAnatomy(entry) {
     const raw = (entry.word || "").trim();
     const low = raw.toLowerCase();
@@ -447,25 +598,87 @@
     return `<span class="anatomy-chip ${info.trap ? "trap" : ""}">${esc(info.text)}</span>`;
   }
 
+  function buildWordVariants(word) {
+    const clean = (word || "").trim().toLowerCase();
+    const variants = new Set([clean]);
+    if (!clean) return [];
+
+    // Single-word inflections & irregulars
+    if (!clean.includes(" ")) {
+      if (IRREGULAR_MAP[clean]) IRREGULAR_MAP[clean].forEach((v) => variants.add(v));
+      if (clean.endsWith("y") && clean.length >= 4 && !/[aeiou]y$/.test(clean)) {
+        const stem = clean.slice(0, -1);
+        variants.add(`${stem}ies`);
+        variants.add(`${stem}ied`);
+        variants.add(`${stem}ying`);
+      } else if (clean.endsWith("e") && clean.length >= 4) {
+        const stem = clean.slice(0, -1);
+        variants.add(`${clean}s`);
+        variants.add(`${clean}d`);
+        variants.add(`${stem}ing`);
+      } else {
+        variants.add(`${clean}s`);
+        variants.add(`${clean}es`);
+        variants.add(`${clean}ed`);
+        variants.add(`${clean}ing`);
+      }
+      // UK/US -ise/-ize variants
+      if (clean.endsWith("ise")) variants.add(clean.replace(/ise$/, "ize"));
+      if (clean.endsWith("our")) variants.add(clean.replace(/our$/, "or"));
+    } else {
+      // Multi-word collocation/idiom verb variations (e.g., "strike a balance" -> "struck a balance")
+      const tokens = clean.split(/\s+/);
+      const first = tokens[0];
+      const rest = tokens.slice(1).join(" ");
+      if (IRREGULAR_MAP[first]) {
+        IRREGULAR_MAP[first].forEach((v) => variants.add(`${v} ${rest}`));
+      }
+      if (first.endsWith("e")) {
+        variants.add(`${first}s ${rest}`);
+        variants.add(`${first}d ${rest}`);
+        variants.add(`${first.slice(0, -1)}ing ${rest}`);
+      } else {
+        variants.add(`${first}s ${rest}`);
+        variants.add(`${first}ed ${rest}`);
+        variants.add(`${first}ing ${rest}`);
+      }
+      // Placeholder phrases like "take something for granted"
+      if (clean.includes("something") || clean.includes("one's")) {
+        tokens.forEach((t) => {
+          if (t.length >= 4 && !["something", "one's", "with", "from", "into", "that"].includes(t)) {
+            variants.add(t);
+            if (IRREGULAR_MAP[t]) IRREGULAR_MAP[t].forEach((v) => variants.add(v));
+          }
+        });
+      }
+    }
+
+    return Array.from(variants).sort((a, b) => b.length - a.length);
+  }
+
   function highlightWordInExample(ex, word, level) {
     if (!ex) return "";
     const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const cleanW = (word || "").trim();
     const cls = `ex-hl ${esc(level || "")}`;
+    const variants = buildWordVariants(word);
 
-    if (cleanW) {
-      const exact = new RegExp(`\\b(${escRx(cleanW)})\\b`, "gi");
-      if (exact.test(ex)) {
-        return esc(ex).replace(new RegExp(`\\b(${escRx(cleanW)})\\b`, "gi"), `<span class="${cls}">$1</span>`);
-      }
-      if (!cleanW.includes(" ") && cleanW.length >= 4) {
-        const stem = /[ey]$/.test(cleanW) ? cleanW.slice(0, -1) : cleanW;
-        const stemRx = new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi");
-        if (stemRx.test(ex)) {
-          return esc(ex).replace(new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi"), `<span class="${cls}">$1</span>`);
-        }
+    for (const v of variants) {
+      const rx = new RegExp(`\\b(${escRx(v)})\\b`, "gi");
+      if (rx.test(ex)) {
+        return esc(ex).replace(new RegExp(`\\b(${escRx(v)})\\b`, "gi"), `<span class="${cls}">$1</span>`);
       }
     }
+
+    // Fallback prefix-stem highlight for long single words
+    const cleanW = (word || "").trim();
+    if (cleanW && !cleanW.includes(" ") && cleanW.length >= 5) {
+      const stem = /[ey]$/.test(cleanW) ? cleanW.slice(0, -1) : cleanW;
+      const stemRx = new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi");
+      if (stemRx.test(ex)) {
+        return esc(ex).replace(new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "gi"), `<span class="${cls}">$1</span>`);
+      }
+    }
+
     return esc(ex);
   }
 
@@ -479,6 +692,12 @@
     return "";
   }
 
+  function matchesPosFilter(entry, posKey) {
+    if (!posKey || posKey === "ALL") return true;
+    if (posKey === "TRAP") return SPELLING_TRAP_WORDS.has((entry.word || "").toLowerCase());
+    return (entry.pos || "").toLowerCase().startsWith(posKey.replace(".", ""));
+  }
+
   function normalizeSearch(s) {
     return (s || "")
       .toLowerCase()
@@ -490,7 +709,7 @@
       .trim();
   }
 
-  // ---------------- THEME, DENSITY, FONT & SFX ----------------
+  // ---------------- THEME, DENSITY, HANDEDNESS, GRANULAR SIZES & SFX ----------------
   function resolveTheme(prefTheme) {
     if (prefTheme === "auto") {
       const hr = new Date().getHours();
@@ -502,20 +721,25 @@
   function applyAllPrefs() {
     const p = appState.prefs;
     const effectiveTheme = resolveTheme(p.theme);
-    document.documentElement.setAttribute("data-theme", effectiveTheme);
-    document.documentElement.setAttribute("data-density", p.density || "compact");
-    document.documentElement.setAttribute("data-size", p.size || "md");
-    document.documentElement.setAttribute("data-font", p.font || "sans");
+    const root = document.documentElement;
+    root.setAttribute("data-theme", effectiveTheme);
+    root.setAttribute("data-density", p.density || "compact");
+    root.setAttribute("data-font", p.font || "sans");
+    root.setAttribute("data-hand", p.hand || "right");
+    root.setAttribute("data-wsize", p.wsize || "md");
+    root.setAttribute("data-exsize", p.exsize || "md");
+    root.setAttribute("data-bsize", p.bsize || "md");
+    root.setAttribute("data-hsize", p.hsize || "md");
 
     const metaTheme = $("themeColorMeta");
     if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[effectiveTheme] || "#1a5840");
 
+    // Animal-only speed circle icon (no text numbers!)
     const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
     const spdBtn = $("speedToggle");
     if (spdBtn) {
-      spdBtn.classList.toggle("slow", spd < 1);
-      spdBtn.querySelector("span").textContent = spd < 1 ? "🐢" : "🐇";
-      $("speedLabel").textContent = `${spd.toFixed(1)}×`;
+      spdBtn.textContent = spd < 1 ? "🐢" : "🐇";
+      spdBtn.classList.toggle("active", spd < 1);
     }
 
     const tBtn = $("themeToggle");
@@ -525,9 +749,16 @@
 
     syncSegActive("themeSeg", "data-theme", p.theme);
     syncSegActive("densitySeg", "data-density", p.density);
-    syncSegActive("sizeSeg", "data-size", p.size);
     syncSegActive("fontSeg", "data-font", p.font);
     syncSegActive("sfxSeg", "data-sfx", p.sfx);
+    syncSegActive("handSeg", "data-hand", p.hand);
+    syncSegActive("wordSizeSeg", "data-wsize", p.wsize);
+    syncSegActive("exSizeSeg", "data-exsize", p.exsize);
+    syncSegActive("badgeSizeSeg", "data-bsize", p.bsize);
+    syncSegActive("hintSizeSeg", "data-hsize", p.hsize);
+    syncSegActive("catLimitSeg", "data-catlim", p.catLimit);
+    syncSegActive("searchScopeRow", "data-scope", p.searchScope);
+    syncStickyOffsets();
   }
 
   function syncSegActive(containerId, attr, val) {
@@ -634,7 +865,7 @@
           return Promise.resolve();
         } catch (_) {}
       }
-      showBulletin("🔇 MP3 not generated yet — run `python build_vocab.py`!", "alert", true);
+      showBulletin("🔇 MP3 not generated yet — run `python build_vocab.py`!", "alert");
       return Promise.resolve();
     }
 
@@ -677,14 +908,12 @@
     const curItem = practiceDeck[practiceIdx];
 
     if (mediaRecorder && mediaRecorder.state === "recording") {
-      try {
-        mediaRecorder.stop();
-      } catch (_) {}
+      try { mediaRecorder.stop(); } catch (_) {}
       return;
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-      showBulletin("🎤 Voice recording requires HTTPS or Safari/Chrome mic permissions.", "alert", true);
+      showBulletin("🎤 Voice recording requires HTTPS or Safari/Chrome mic permissions.", "alert");
       return;
     }
 
@@ -696,7 +925,6 @@
     recordedKind = targetIsSentence ? "ex" : "word";
 
     try {
-      // Stop playback and pause Web Audio before opening the iOS mic stream
       sharedAudio.pause();
       clearPlayingBtn();
       if (audioCtx && audioCtx.state === "running") {
@@ -779,7 +1007,7 @@
       const reason = err && err.name ? `${err.name}: ${err.message || ""}` : "Microphone permission needed";
       statusEl.classList.remove("hidden");
       statusEl.textContent = `🎤 ${reason}`;
-      showBulletin(`🎤 Mic issue (${reason})`, "alert", true);
+      showBulletin(`🎤 Mic issue (${reason})`, "alert");
     }
   }
 
@@ -810,13 +1038,11 @@
     statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
   }
 
-  // ---------------- LIVE HEADER BROADCAST MARQUEE ----------------
-  function showBulletin(text, tone, once) {
+  // ---------------- NEWS-ONLY AUTO-HIDING BROADCAST MARQUEE ----------------
+  function showBulletin(text, tone) {
     const bar = $("bulletinBar");
     const track = $("bulletinTrack");
-    if (!bar || !track) return;
-
-    if (once) bulletinDismissed = false;
+    if (!bar || !track || !text) return;
 
     bar.classList.remove("hidden", "alert", "danger");
     if (tone === "alert") bar.classList.add("alert");
@@ -824,43 +1050,24 @@
 
     track.classList.remove("once");
     track.textContent = text;
-    const dur = Math.max(8, Math.min(18, Math.round(text.length * 0.14)));
+    const dur = Math.max(8, Math.min(16, Math.round(text.length * 0.13)));
     track.style.setProperty("--ticker-dur", `${dur}s`);
 
     void track.offsetWidth;
-    if (once) {
-      track.classList.add("once");
-      clearTimeout(bulletinTimer);
-      bulletinTimer = setTimeout(() => {
-        if (!bulletinDismissed) refreshBroadcast(true);
-      }, dur * 1000 + 250);
-    }
+    track.classList.add("once");
+
+    clearTimeout(bulletinTimer);
+    bulletinTimer = setTimeout(() => {
+      bar.classList.add("hidden");
+    }, dur * 1000 + 180);
   }
 
-  function refreshBroadcast(forceShow) {
-    if (bulletinDismissed && !forceShow) return;
-    const fadingCnt = getFadingWords().length;
-    const trickyCnt = getTrickyWords().length;
-    const gInfo = gardenBridge && gardenBridge.getBroadcastSummary ? gardenBridge.getBroadcastSummary() : null;
-
-    if (gInfo && gInfo.tone === "danger") {
-      showBulletin(gInfo.text, "danger", false);
-      return;
+  function announceUrgentNews() {
+    const news = gardenBridge && gardenBridge.getUrgentNews ? gardenBridge.getUrgentNews() : null;
+    if (news && news.text && news.text !== lastUrgentMsg) {
+      lastUrgentMsg = news.text;
+      showBulletin(news.text, news.tone || "info");
     }
-    if (gInfo && gInfo.tone === "alert") {
-      showBulletin(gInfo.text, "alert", false);
-      return;
-    }
-
-    const parts = [];
-    if (gInfo && gInfo.weather) parts.push(gInfo.weather);
-    if (gInfo && gInfo.catsText) parts.push(gInfo.catsText);
-    if (gInfo && gInfo.giftsLeft > 0) parts.push(`🎁 ${gInfo.giftsLeft} daily game gift${gInfo.giftsLeft === 1 ? "" : "s"}`);
-    if (fadingCnt > 0) parts.push(`⏳ ${fadingCnt} word${fadingCnt === 1 ? "" : "s"} fading (<70%)`);
-    if (trickyCnt > 0) parts.push(`🩹 ${trickyCnt} tricky`);
-    if (!parts.length) parts.push("🍵 Welcome to IELTS 7.5 Tea Garden — tap a word or stroll the meadow!");
-
-    showBulletin(parts.join("  ·  "), "info", false);
   }
 
   function confetti() {
@@ -878,7 +1085,7 @@
     }
   }
 
-  // ---------------- SRS, KETTLE BREW & DAILY PROGRESS ----------------
+  // ---------------- SRS, KETTLE BREW & 200-ENTRY STUDY LOG ----------------
   function addKettlePoints(pts) {
     appState.kettle = (appState.kettle || 0) + (pts || 1);
     let brewed = false;
@@ -895,11 +1102,11 @@
     if (brewed) {
       confetti();
       playSfx("levelup");
-      showBulletin("🫖 Tea Kettle Brewed! +1 🐟 Fish Treat & +1 🌱 Seed served in your Tea Garden!", "info", true);
+      showBulletin("🫖 Tea Kettle Brewed! +1 🐟 Fish Treat & +1 🌱 Seed served in your Tea Garden!", "info");
     }
   }
 
-  function recordPractice(wordId, quality) {
+  function recordPractice(wordId, quality, source) {
     const now = nowMs();
     const cur = getCardSrs(wordId);
     if (quality === "good") {
@@ -925,12 +1132,27 @@
     const tKey = todayKey(now);
     const prevCount = appState.daily[tKey] || 0;
     appState.daily[tKey] = prevCount + 1;
+
+    // Lightweight 200-entry capped ring buffer for Study Log audit trail
+    const wordObj = vocab.find((w) => w.id === wordId);
+    if (wordObj) {
+      appState.historyLog.unshift({
+        ts: Date.now(),
+        w: wordObj.word,
+        q: quality === "good" ? 1 : 0,
+        s: source || "card",
+      });
+      if (appState.historyLog.length > MAX_STUDY_LOG) {
+        appState.historyLog.length = MAX_STUDY_LOG;
+      }
+    }
+
     saveAppState();
 
     if (prevCount < DAILY_GOAL && appState.daily[tKey] >= DAILY_GOAL) {
       confetti();
       playSfx("levelup");
-      showBulletin(`🎉 Daily goal reached (${DAILY_GOAL}/${DAILY_GOAL})! Your Tea-Garden cats are cheering!`, "info", true);
+      showBulletin(`🎉 Daily goal reached (${DAILY_GOAL}/${DAILY_GOAL})! Your Tea-Garden cats are cheering!`, "info");
     }
 
     addKettlePoints(1);
@@ -978,62 +1200,146 @@
     playSfx("tap");
   }
 
-  // ---------------- TAB 1: DICTIONARY ----------------
+  // ---------------- TAB 1: TEMPORARY GLOBAL SEARCH, HISTORY (30) & DICTIONARY ----------------
+  function recordSearchHistory(term) {
+    const clean = (term || "").trim();
+    if (clean.length < 2) return;
+    const low = clean.toLowerCase();
+    appState.searchHistory = [clean].concat(
+      appState.searchHistory.filter((x) => x.toLowerCase() !== low)
+    ).slice(0, MAX_SEARCH_HIST);
+    saveAppState();
+    renderSearchHistory();
+  }
+
+  function renderSearchHistory() {
+    const listEl = $("searchHistoryList");
+    if (!listEl) return;
+    if (!appState.searchHistory.length) {
+      listEl.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No recent searches yet.</span>`;
+      return;
+    }
+    listEl.innerHTML = appState.searchHistory
+      .map((term) => `<button class="hist-chip" data-hquery="${esc(term)}">${esc(term)}</button>`)
+      .join("");
+    listEl.querySelectorAll("[data-hquery]").forEach((b) => {
+      b.onclick = () => {
+        const s = $("searchInput");
+        s.value = b.dataset.hquery;
+        $("clearSearchBtn").classList.remove("hidden");
+        searchDropOpen = false;
+        renderSearchDropdownState();
+        dictPage = 1;
+        renderDictionary();
+      };
+    });
+  }
+
+  function renderSearchDropdownState() {
+    const drop = $("searchDropdown");
+    const toggle = $("searchDropToggle");
+    if (drop) drop.classList.toggle("hidden", !searchDropOpen);
+    if (toggle) toggle.classList.toggle("open", searchDropOpen);
+  }
+
   function getDictFiltered() {
     const rawQ = ($("searchInput") ? $("searchInput").value : "").trim();
     const qNorm = normalizeSearch(rawQ);
     const qRawLow = rawQ.toLowerCase();
+    const scope = appState.prefs.searchScope || "all";
     const starred = new Set(appState.starred);
+    const f = appState.filters;
+
+    // Searching temporarily searches across ALL entries without erasing saved filters!
+    if (qRawLow) {
+      return vocab.filter((w) => {
+        if (scope === "word") return normalizeSearch(w.word).includes(qNorm);
+        if (scope === "ex") return normalizeSearch(w.ex).includes(qNorm);
+        if (scope === "para") return normalizeSearch(w.para).includes(qNorm);
+        return (
+          normalizeSearch(w.word).includes(qNorm) ||
+          (w.def || "").toLowerCase().includes(qRawLow) ||
+          normalizeSearch(w.para).includes(qNorm) ||
+          normalizeSearch(w.ex).includes(qNorm) ||
+          (w.ipa || "").toLowerCase().includes(qRawLow) ||
+          (w.unit || "").toLowerCase().includes(qRawLow)
+        );
+      });
+    }
 
     return vocab.filter((w) => {
-      if (dictFilter === "STAR" && !starred.has(w.id)) return false;
-      else if (dictFilter === "AGAIN" && getCardSrs(w.id).status !== "again") return false;
-      else if (dictFilter === "LEECH" && !isLeech(w.id)) return false;
-      else if (!["ALL", "STAR", "AGAIN", "LEECH"].includes(dictFilter)) {
-        if (w.level !== dictFilter) return false;
-        if (dictUnit !== "ALL" && w.unit !== dictUnit) return false;
-      }
-
-      if (!qRawLow) return true;
-      return (
-        normalizeSearch(w.word).includes(qNorm) ||
-        (w.def || "").toLowerCase().includes(qRawLow) ||
-        normalizeSearch(w.para).includes(qNorm) ||
-        normalizeSearch(w.ex).includes(qNorm) ||
-        (w.ipa || "").toLowerCase().includes(qRawLow) ||
-        (w.unit || "").toLowerCase().includes(qRawLow)
-      );
+      if (f.dictSkill === "STAR") return starred.has(w.id);
+      if (f.dictSkill === "AGAIN") return getCardSrs(w.id).status === "again";
+      if (f.dictSkill === "LEECH") return isLeech(w.id);
+      if (f.dictSkill === "ALL") return matchesPosFilter(w, f.dictPos);
+      if (w.level !== f.dictSkill) return false;
+      if (f.dictUnit !== "ALL" && w.unit !== f.dictUnit) return false;
+      return true;
     });
   }
 
-  function renderDictUnits() {
-    const row = $("dictUnitRow");
-    syncSkillChipLabels("dictFilterRow", "data-filter", dictFilter, dictUnit, dictUnitOpen);
+  function renderDictSubMenu() {
+    const row = $("dictSubMenu");
+    const f = appState.filters;
+    syncFilterChipLabels("dictFilterRow", "data-filter", f.dictSkill, f.dictPos, f.dictUnit, dictSubOpen);
+    if (!row) return;
 
-    const units = meta.units[dictFilter] || [];
-    if (!dictUnitOpen || !units.length || ["ALL", "STAR", "AGAIN", "LEECH"].includes(dictFilter)) {
+    if (!dictSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.dictSkill)) {
       row.classList.add("hidden");
       row.innerHTML = "";
       return;
     }
 
-    const totalInSkill = vocab.filter((w) => w.level === dictFilter).length;
+    if (f.dictSkill === "ALL") {
+      row.classList.remove("hidden");
+      row.innerHTML = POS_FILTERS.map((pf) => {
+        const cnt = pf.key === "ALL"
+          ? vocab.length
+          : pf.key === "TRAP"
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
+        return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.dictPos === pf.key ? "active" : ""}" data-dpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
+      }).join("");
+
+      row.querySelectorAll("[data-dpos]").forEach((b) => {
+        b.onclick = () => {
+          f.dictPos = b.dataset.dpos;
+          dictSubOpen = false;
+          dictPage = 1;
+          saveAppState();
+          renderDictSubMenu();
+          pickSpotlightWord();
+          renderDictionary();
+        };
+      });
+      return;
+    }
+
+    const units = meta.units[f.dictSkill] || [];
+    if (!units.length) {
+      row.classList.add("hidden");
+      row.innerHTML = "";
+      return;
+    }
+
+    const totalInSkill = vocab.filter((w) => w.level === f.dictSkill).length;
     row.classList.remove("hidden");
-    row.innerHTML = [`<button class="unit-chip all-units ${dictUnit === "ALL" ? "active" : ""}" data-du="ALL">✨ All ${esc(dictFilter)} (${totalInSkill})</button>`]
+    row.innerHTML = [`<button class="unit-chip all-units ${f.dictUnit === "ALL" ? "active" : ""}" data-du="ALL">✨ All ${esc(f.dictSkill)} (${totalInSkill})</button>`]
       .concat(
         units.map((u) => {
-          const cnt = vocab.filter((w) => w.level === dictFilter && w.unit === u).length;
-          return `<button class="unit-chip ${dictUnit === u ? "active" : ""}" data-du="${esc(u)}">${esc(u)} (${cnt})</button>`;
+          const cnt = vocab.filter((w) => w.level === f.dictSkill && w.unit === u).length;
+          return `<button class="unit-chip ${f.dictUnit === u ? "active" : ""}" data-du="${esc(u)}">${esc(u)} (${cnt})</button>`;
         })
       )
       .join("");
 
     row.querySelectorAll("[data-du]").forEach((b) => {
       b.onclick = () => {
-        dictUnit = b.dataset.du;
-        dictUnitOpen = false;
+        f.dictUnit = b.dataset.du;
+        dictSubOpen = false;
         dictPage = 1;
-        renderDictUnits();
+        saveAppState();
+        renderDictSubMenu();
         pickSpotlightWord();
         renderDictionary();
       };
@@ -1091,14 +1397,24 @@
 
   function renderDictionary() {
     if (!vocab.length) return;
+    const rawQ = ($("searchInput") ? $("searchInput").value : "").trim();
     const list = getDictFiltered();
     const starred = new Set(appState.starred);
     const showLimit = dictPage * PAGE_SIZE;
     const slice = list.slice(0, showLimit);
+    const f = appState.filters;
 
     renderSpotlight();
-    const unitNote = !["ALL", "STAR", "AGAIN", "LEECH"].includes(dictFilter) && dictUnit !== "ALL" ? ` · ${dictUnit}` : "";
-    $("resultMeta").textContent = `${list.length.toLocaleString()} result${list.length === 1 ? "" : "s"}${unitNote}`;
+    if (rawQ) {
+      const sc = appState.prefs.searchScope || "all";
+      const scLbl = sc === "all" ? "all fields" : sc === "word" ? "word only" : sc === "ex" ? "sentence only" : "paraphrase";
+      $("resultMeta").textContent = `🔍 ${list.length.toLocaleString()} match${list.length === 1 ? "" : "es"} (${scLbl} · temp global)`;
+    } else {
+      const subNote = f.dictSkill === "ALL"
+        ? (f.dictPos !== "ALL" ? ` · ${f.dictPos}` : "")
+        : (!["STAR", "AGAIN", "LEECH"].includes(f.dictSkill) && f.dictUnit !== "ALL" ? ` · ${f.dictUnit}` : "");
+      $("resultMeta").textContent = `${list.length.toLocaleString()} result${list.length === 1 ? "" : "s"}${subNote}`;
+    }
 
     if (!slice.length) {
       $("wordList").innerHTML = `<div class="empty-state">No matching IELTS entries found. Try another filter or search term!</div>`;
@@ -1148,16 +1464,29 @@
     });
     $("wordList").querySelectorAll("[data-play-word]").forEach((btn) => {
       btn.onclick = () => {
+        const q = ($("searchInput") ? $("searchInput").value : "").trim();
+        if (q) recordSearchHistory(q);
         const entry = vocab.find((x) => x.id === btn.dataset.playWord);
         if (entry) playAudio(entry.wordAudio, btn, entry.word);
       };
     });
     $("wordList").querySelectorAll("[data-play-ex]").forEach((btn) => {
       btn.onclick = () => {
+        const q = ($("searchInput") ? $("searchInput").value : "").trim();
+        if (q) recordSearchHistory(q);
         const entry = vocab.find((x) => x.id === btn.dataset.playEx);
         if (entry) playAudio(entry.exAudio, btn, entry.ex);
       };
     });
+  }
+
+  function clearTempSearch() {
+    const searchEl = $("searchInput");
+    if (!searchEl || !searchEl.value) return;
+    searchEl.value = "";
+    $("clearSearchBtn").classList.add("hidden");
+    dictPage = 1;
+    renderDictionary();
   }
 
   function bindDictControls() {
@@ -1165,22 +1494,69 @@
     const clearBtn = $("clearSearchBtn");
     let searchTimer = null;
 
+    if ($("searchFocusBtn")) {
+      $("searchFocusBtn").onclick = () => {
+        searchEl.focus();
+      };
+    }
+
+    if ($("searchDropToggle")) {
+      $("searchDropToggle").onclick = (e) => {
+        e.stopPropagation();
+        searchDropOpen = !searchDropOpen;
+        renderSearchHistory();
+        renderSearchDropdownState();
+      };
+    }
+
+    $("searchScopeRow").querySelectorAll("[data-scope]").forEach((b) => {
+      b.onclick = () => {
+        appState.prefs.searchScope = b.dataset.scope;
+        saveAppState();
+        applyAllPrefs();
+        searchDropOpen = false;
+        renderSearchDropdownState();
+        dictPage = 1;
+        renderDictionary();
+      };
+    });
+
+    if ($("clearSearchHistBtn")) {
+      $("clearSearchHistBtn").onclick = () => {
+        appState.searchHistory = [];
+        saveAppState();
+        renderSearchHistory();
+      };
+    }
+
     if (searchEl) {
       searchEl.addEventListener("input", () => {
-        clearBtn.classList.toggle("hidden", !searchEl.value.trim());
+        const val = searchEl.value.trim();
+        clearBtn.classList.toggle("hidden", !val);
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
           dictPage = 1;
           renderDictionary();
         }, 120);
+
+        clearTimeout(searchHistSaveTimer);
+        if (val.length >= 2) {
+          searchHistSaveTimer = setTimeout(() => recordSearchHistory(val), 1100);
+        }
+      });
+      searchEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && searchEl.value.trim()) {
+          recordSearchHistory(searchEl.value.trim());
+          searchDropOpen = false;
+          renderSearchDropdownState();
+          searchEl.blur();
+        }
       });
     }
+
     if (clearBtn) {
       clearBtn.onclick = () => {
-        searchEl.value = "";
-        clearBtn.classList.add("hidden");
-        dictPage = 1;
-        renderDictionary();
+        clearTempSearch();
       };
     }
 
@@ -1190,28 +1566,27 @@
         btn.onclick = () => {
           const val = btn.dataset.filter;
           const isSub = btn.classList.contains("has-sub");
-          const alreadyActive = dictFilter === val;
-
-          row.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
+          const f = appState.filters;
+          const alreadyActive = f.dictSkill === val;
 
           if (isSub) {
             if (alreadyActive) {
-              dictUnitOpen = !dictUnitOpen;
+              dictSubOpen = !dictSubOpen;
             } else {
-              dictFilter = val;
-              dictUnit = "ALL";
-              dictUnitOpen = true;
+              f.dictSkill = val;
+              f.dictUnit = "ALL";
+              dictSubOpen = true;
               dictPage = 1;
             }
           } else {
-            dictFilter = val;
-            dictUnit = "ALL";
-            dictUnitOpen = false;
+            f.dictSkill = val;
+            f.dictUnit = "ALL";
+            dictSubOpen = false;
             dictPage = 1;
           }
 
-          renderDictUnits();
+          saveAppState();
+          renderDictSubMenu();
           pickSpotlightWord();
           renderDictionary();
         };
@@ -1224,16 +1599,17 @@
     if ($("loadMoreBtn")) $("loadMoreBtn").onclick = () => { dictPage += 1; renderDictionary(); };
   }
 
-  // ---------------- TAB 2: READ ALOUD / RECALL FLIP / SHADOWING ----------------
+  // ---------------- TAB 2: READ ALOUD / RECALL FLIP / FULL-CARD SWIPE ----------------
   function getPracticePool() {
     const starred = new Set(appState.starred);
+    const f = appState.filters;
     return vocab.filter((w) => {
-      if (practiceFilter === "STAR") return starred.has(w.id);
-      if (practiceFilter === "AGAIN") return getCardSrs(w.id).status === "again";
-      if (practiceFilter === "LEECH") return isLeech(w.id);
-      if (practiceFilter === "ALL") return true;
-      if (w.level !== practiceFilter) return false;
-      if (practiceUnit !== "ALL" && w.unit !== practiceUnit) return false;
+      if (f.practiceSkill === "STAR") return starred.has(w.id);
+      if (f.practiceSkill === "AGAIN") return getCardSrs(w.id).status === "again";
+      if (f.practiceSkill === "LEECH") return isLeech(w.id);
+      if (f.practiceSkill === "ALL") return matchesPosFilter(w, f.practicePos);
+      if (w.level !== f.practiceSkill) return false;
+      if (f.practiceUnit !== "ALL" && w.unit !== f.practiceUnit) return false;
       return true;
     });
   }
@@ -1272,37 +1648,70 @@
     practiceIdx = 0;
     cardRevealed = false;
     renderPracticeCard();
-    showBulletin("⚡ 5-Min-Mix ready — targeting your Ebbinghaus tipping-point words!", "info", true);
+    showBulletin("⚡ 5-Min-Mix ready — targeting your Ebbinghaus tipping-point words!", "info");
   }
 
-  function renderPracticeUnits() {
-    const row = $("practiceUnitRow");
-    syncSkillChipLabels("practiceFilterRow", "data-deck", practiceFilter, practiceUnit, practiceUnitOpen);
+  function renderPracticeSubMenu() {
+    const row = $("practiceSubMenu");
+    const f = appState.filters;
+    syncFilterChipLabels("practiceFilterRow", "data-deck", f.practiceSkill, f.practicePos, f.practiceUnit, practiceSubOpen);
+    if (!row) return;
 
-    const units = meta.units[practiceFilter] || [];
-    if (!practiceUnitOpen || !units.length || ["ALL", "STAR", "AGAIN", "LEECH"].includes(practiceFilter)) {
+    if (!practiceSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.practiceSkill)) {
       row.classList.add("hidden");
       row.innerHTML = "";
       return;
     }
 
-    const totalInSkill = vocab.filter((w) => w.level === practiceFilter).length;
+    if (f.practiceSkill === "ALL") {
+      row.classList.remove("hidden");
+      row.innerHTML = POS_FILTERS.map((pf) => {
+        const cnt = pf.key === "ALL"
+          ? vocab.length
+          : pf.key === "TRAP"
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
+        return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.practicePos === pf.key ? "active" : ""}" data-ppos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
+      }).join("");
+
+      row.querySelectorAll("[data-ppos]").forEach((b) => {
+        b.onclick = () => {
+          f.practicePos = b.dataset.ppos;
+          practiceSubOpen = false;
+          saveAppState();
+          rebuildPracticeDeck(false);
+          renderPracticeSubMenu();
+          renderPracticeCard();
+        };
+      });
+      return;
+    }
+
+    const units = meta.units[f.practiceSkill] || [];
+    if (!units.length) {
+      row.classList.add("hidden");
+      row.innerHTML = "";
+      return;
+    }
+
+    const totalInSkill = vocab.filter((w) => w.level === f.practiceSkill).length;
     row.classList.remove("hidden");
-    row.innerHTML = [`<button class="unit-chip all-units ${practiceUnit === "ALL" ? "active" : ""}" data-pu="ALL">✨ All ${esc(practiceFilter)} (${totalInSkill})</button>`]
+    row.innerHTML = [`<button class="unit-chip all-units ${f.practiceUnit === "ALL" ? "active" : ""}" data-pu="ALL">✨ All ${esc(f.practiceSkill)} (${totalInSkill})</button>`]
       .concat(
         units.map((u) => {
-          const cnt = vocab.filter((w) => w.level === practiceFilter && w.unit === u).length;
-          return `<button class="unit-chip ${practiceUnit === u ? "active" : ""}" data-pu="${esc(u)}">${esc(u)} (${cnt})</button>`;
+          const cnt = vocab.filter((w) => w.level === f.practiceSkill && w.unit === u).length;
+          return `<button class="unit-chip ${f.practiceUnit === u ? "active" : ""}" data-pu="${esc(u)}">${esc(u)} (${cnt})</button>`;
         })
       )
       .join("");
 
     row.querySelectorAll("[data-pu]").forEach((b) => {
       b.onclick = () => {
-        practiceUnit = b.dataset.pu;
-        practiceUnitOpen = false;
+        f.practiceUnit = b.dataset.pu;
+        practiceSubOpen = false;
+        saveAppState();
         rebuildPracticeDeck(false);
-        renderPracticeUnits();
+        renderPracticeSubMenu();
         renderPracticeCard();
       };
     });
@@ -1458,7 +1867,7 @@
   function rateCurrentCard(quality) {
     if (!practiceDeck.length) return;
     const item = practiceDeck[practiceIdx];
-    recordPractice(item.id, quality);
+    recordPractice(item.id, quality, "card");
     playSfx(quality === "good" ? "good" : "bad");
     updateDueMixBadge();
     stepPracticeCard(1);
@@ -1513,28 +1922,27 @@
           stopAutoShadow();
           const val = btn.dataset.deck;
           const isSub = btn.classList.contains("has-sub");
-          const alreadyActive = practiceFilter === val;
-
-          pRow.querySelectorAll("[data-deck]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
+          const f = appState.filters;
+          const alreadyActive = f.practiceSkill === val;
 
           if (isSub) {
             if (alreadyActive) {
-              practiceUnitOpen = !practiceUnitOpen;
+              practiceSubOpen = !practiceSubOpen;
             } else {
-              practiceFilter = val;
-              practiceUnit = "ALL";
-              practiceUnitOpen = true;
+              f.practiceSkill = val;
+              f.practiceUnit = "ALL";
+              practiceSubOpen = true;
               rebuildPracticeDeck(false);
             }
           } else {
-            practiceFilter = val;
-            practiceUnit = "ALL";
-            practiceUnitOpen = false;
+            f.practiceSkill = val;
+            f.practiceUnit = "ALL";
+            practiceSubOpen = false;
             rebuildPracticeDeck(false);
           }
 
-          renderPracticeUnits();
+          saveAppState();
+          renderPracticeSubMenu();
           renderPracticeCard();
         };
       });
@@ -1614,6 +2022,7 @@
     $("markKnownBtn").onclick = () => rateCurrentCard("good");
     $("quickMixBtn").onclick = startFiveMinMix;
 
+    // Full-card swipe (including peek/badge top row — skips only real buttons/inputs)
     const card = $("studyCard");
     let startX = 0;
     let startY = 0;
@@ -1622,7 +2031,7 @@
     let lockedAxis = null;
 
     card.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button, input, a")) return;
       startX = e.clientX;
       startY = e.clientY;
       dx = 0;
@@ -1643,7 +2052,7 @@
           card.classList.remove("dragging");
           return;
         }
-        if (Math.abs(moveX) > 12) lockedAxis = "x";
+        if (Math.abs(moveX) > 10) lockedAxis = "x";
       }
       if (lockedAxis !== "x") return;
 
@@ -1651,8 +2060,8 @@
       const rot = Math.max(-12, Math.min(12, dx * 0.05));
       card.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
       const strength = Math.min(1, Math.abs(dx) / 95);
-      $("stampRight").style.opacity = dx > 12 ? String(strength) : "0";
-      $("stampLeft").style.opacity = dx < -12 ? String(strength) : "0";
+      $("stampRight").style.opacity = dx > 10 ? String(strength) : "0";
+      $("stampLeft").style.opacity = dx < -10 ? String(strength) : "0";
     });
 
     const endSwipe = () => {
@@ -1660,7 +2069,7 @@
       swiping = false;
       card.classList.remove("dragging");
 
-      if (lockedAxis === "x" && Math.abs(dx) >= 85) {
+      if (lockedAxis === "x" && Math.abs(dx) >= 82) {
         const isRight = dx > 0;
         card.style.transform = `translateX(${isRight ? 420 : -420}px) rotate(${isRight ? 16 : -16}deg)`;
         card.style.opacity = "0";
@@ -1676,16 +2085,17 @@
     card.addEventListener("pointercancel", endSwipe);
   }
 
-  // ---------------- 2-MIN PODCAST CONTINUOUS PLAYER ----------------
+  // ---------------- PODCAST (DEFAULTS: WORD+SENTENCE & ALL + AUTO-SCROLL SYNC) ----------------
   function rebuildPodQueue() {
     const starred = new Set(appState.starred);
+    const f = appState.filters;
     let pool = vocab.filter((w) => {
-      if (podFilter === "STAR") return starred.has(w.id);
-      if (podFilter === "AGAIN") return getCardSrs(w.id).status === "again";
-      if (podFilter === "LEECH") return isLeech(w.id);
-      if (podFilter === "ALL") return true;
-      if (w.level !== podFilter) return false;
-      if (podUnit !== "ALL" && w.unit !== podUnit) return false;
+      if (f.podSkill === "STAR") return starred.has(w.id);
+      if (f.podSkill === "AGAIN") return getCardSrs(w.id).status === "again";
+      if (f.podSkill === "LEECH") return isLeech(w.id);
+      if (f.podSkill === "ALL") return matchesPosFilter(w, f.podPos);
+      if (w.level !== f.podSkill) return false;
+      if (f.podUnit !== "ALL" && w.unit !== f.podUnit) return false;
       return true;
     });
     if (podLen > 0) pool = pool.slice(0, podLen);
@@ -1709,10 +2119,12 @@
         $("podZh").textContent = cur ? cur.def : "";
         $("podPlayPauseBtn").textContent = podPlaying ? "⏸" : "▶";
       }
+      syncStickyOffsets();
     }
 
     if (listEl) {
-      listEl.innerHTML = podQueue.map((w, idx) => `
+      const renderItems = podQueue.slice(0, 120);
+      listEl.innerHTML = renderItems.map((w, idx) => `
         <button class="pod-q-item ${idx === podIdx ? "playing" : ""}" data-pod-idx="${idx}">
           <div class="pod-q-left">
             <strong>${esc(w.word)} ${w.ipa ? `<span style="font-weight:500;color:var(--muted);">${esc(w.ipa)}</span>` : ""}</strong>
@@ -1726,6 +2138,12 @@
           startPodcastPlay();
         };
       });
+
+      // Auto-scroll and focus active playing word inside queue
+      const activeEl = listEl.querySelector(".pod-q-item.playing");
+      if (activeEl && !$("podcastModal").classList.contains("hidden")) {
+        activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     }
   }
 
@@ -1757,7 +2175,7 @@
   function startPodcastPlay() {
     if (!podQueue.length) rebuildPodQueue();
     if (!podQueue.length) {
-      showBulletin("📻 No words in this Podcast filter yet!", "alert", true);
+      showBulletin("📻 No words in this Podcast filter yet!", "alert");
       return;
     }
     stopAutoShadow();
@@ -1774,12 +2192,13 @@
     renderPodcastUi();
   }
 
-  function renderPodUnits() {
-    const row = $("podUnitRow");
-    syncSkillChipLabels("podFilterRow", "data-pfilter", podFilter, podUnit, podUnitOpen);
+  function renderPodSubMenu() {
+    const row = $("podSubMenu");
+    const f = appState.filters;
+    syncFilterChipLabels("podFilterRow", "data-pfilter", f.podSkill, f.podPos, f.podUnit, podSubOpen);
+    if (!row) return;
 
-    const units = meta.units[podFilter] || [];
-    if (!podUnitOpen || !units.length || ["ALL", "STAR", "AGAIN", "LEECH"].includes(podFilter)) {
+    if (!podSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.podSkill)) {
       row.classList.add("hidden");
       row.innerHTML = "";
       return;
@@ -1788,22 +2207,53 @@
     const chipRow = $("podFilterRow");
     if (chipRow) row.style.top = `${chipRow.offsetTop + chipRow.offsetHeight + 4}px`;
 
-    const totalInSkill = vocab.filter((w) => w.level === podFilter).length;
+    if (f.podSkill === "ALL") {
+      row.classList.remove("hidden");
+      row.innerHTML = POS_FILTERS.map((pf) => {
+        const cnt = pf.key === "ALL"
+          ? vocab.length
+          : pf.key === "TRAP"
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
+        return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.podPos === pf.key ? "active" : ""}" data-podpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
+      }).join("");
+
+      row.querySelectorAll("[data-podpos]").forEach((b) => {
+        b.onclick = () => {
+          f.podPos = b.dataset.podpos;
+          podSubOpen = false;
+          saveAppState();
+          renderPodSubMenu();
+          rebuildPodQueue();
+        };
+      });
+      return;
+    }
+
+    const units = meta.units[f.podSkill] || [];
+    if (!units.length) {
+      row.classList.add("hidden");
+      row.innerHTML = "";
+      return;
+    }
+
+    const totalInSkill = vocab.filter((w) => w.level === f.podSkill).length;
     row.classList.remove("hidden");
-    row.innerHTML = [`<button class="unit-chip all-units ${podUnit === "ALL" ? "active" : ""}" data-podu="ALL">✨ All ${esc(podFilter)} (${totalInSkill})</button>`]
+    row.innerHTML = [`<button class="unit-chip all-units ${f.podUnit === "ALL" ? "active" : ""}" data-podu="ALL">✨ All ${esc(f.podSkill)} (${totalInSkill})</button>`]
       .concat(
         units.map((u) => {
-          const cnt = vocab.filter((w) => w.level === podFilter && w.unit === u).length;
-          return `<button class="unit-chip ${podUnit === u ? "active" : ""}" data-podu="${esc(u)}">${esc(u)} (${cnt})</button>`;
+          const cnt = vocab.filter((w) => w.level === f.podSkill && w.unit === u).length;
+          return `<button class="unit-chip ${f.podUnit === u ? "active" : ""}" data-podu="${esc(u)}">${esc(u)} (${cnt})</button>`;
         })
       )
       .join("");
 
     row.querySelectorAll("[data-podu]").forEach((b) => {
       b.onclick = () => {
-        podUnit = b.dataset.podu;
-        podUnitOpen = false;
-        renderPodUnits();
+        f.podUnit = b.dataset.podu;
+        podSubOpen = false;
+        saveAppState();
+        renderPodSubMenu();
         rebuildPodQueue();
       };
     });
@@ -1818,11 +2268,22 @@
     $("podOpenListBtn").onclick = () => {
       renderPodcastUi();
       $("podcastModal").classList.remove("hidden");
+      setTimeout(() => {
+        const activeEl = $("podQueueList").querySelector(".pod-q-item.playing");
+        if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
     };
-    $("podInfoTap").onclick = () => $("podcastModal").classList.remove("hidden");
+    $("podInfoTap").onclick = () => {
+      renderPodcastUi();
+      $("podcastModal").classList.remove("hidden");
+      setTimeout(() => {
+        const activeEl = $("podQueueList").querySelector(".pod-q-item.playing");
+        if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+    };
     $("closePodcastModalBtn").onclick = () => {
-      podUnitOpen = false;
-      renderPodUnits();
+      podSubOpen = false;
+      renderPodSubMenu();
       $("podcastModal").classList.add("hidden");
     };
 
@@ -1832,27 +2293,26 @@
         btn.onclick = () => {
           const val = btn.dataset.pfilter;
           const isSub = btn.classList.contains("has-sub");
-          const alreadyActive = podFilter === val;
-
-          pfRow.querySelectorAll("[data-pfilter]").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
+          const f = appState.filters;
+          const alreadyActive = f.podSkill === val;
 
           if (isSub) {
             if (alreadyActive) {
-              podUnitOpen = !podUnitOpen;
+              podSubOpen = !podSubOpen;
             } else {
-              podFilter = val;
-              podUnit = "ALL";
-              podUnitOpen = true;
+              f.podSkill = val;
+              f.podUnit = "ALL";
+              podSubOpen = true;
               rebuildPodQueue();
             }
           } else {
-            podFilter = val;
-            podUnit = "ALL";
-            podUnitOpen = false;
+            f.podSkill = val;
+            f.podUnit = "ALL";
+            podSubOpen = false;
             rebuildPodQueue();
           }
-          renderPodUnits();
+          saveAppState();
+          renderPodSubMenu();
         };
       });
     }
@@ -1877,7 +2337,35 @@
     };
   }
 
-  // ---------------- TAB 4: FORGETTING CURVE, HEATMAP & BACKUP ----------------
+  // ---------------- TAB 5: STUDY LOG, FORGETTING CURVE, HEATMAP & SETTINGS ----------------
+  function openStudyHistoryModal() {
+    const modal = $("historyModal");
+    const body = $("historyModalBody");
+    if (!modal || !body) return;
+    modal.classList.remove("hidden");
+
+    if (!appState.historyLog.length) {
+      body.innerHTML = `<div class="empty-state">No review records yet—practise a card or play a mini-game to start your log!</div>`;
+      return;
+    }
+
+    body.innerHTML = `<div class="history-list">${
+      appState.historyLog.map((ev) => {
+        const d = new Date(ev.ts);
+        const timeStr = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        const srcLbl = ev.s === "flower" ? "🌸 Water" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
+        return `
+          <div class="history-row">
+            <div>
+              <strong>${ev.q ? "✅" : "🔁"} ${esc(ev.w)}</strong>
+              <span style="margin-left:6px;">${esc(srcLbl)}</span>
+            </div>
+            <span>${timeStr}</span>
+          </div>`;
+      }).join("")
+    }</div>`;
+  }
+
   function renderForgettingCurveCard() {
     const box = $("forgettingCurveBox");
     if (box) {
@@ -1962,14 +2450,16 @@
   }
 
   function bindStatsControls() {
-    const wireSeg = (id, attr, prefKey) => {
+    const wireSeg = (id, attr, prefKey, cb) => {
       const el = $(id);
       if (!el) return;
       el.querySelectorAll(`[${attr}]`).forEach((btn) => {
         btn.onclick = () => {
-          appState.prefs[prefKey] = btn.getAttribute(attr);
+          const val = btn.getAttribute(attr);
+          appState.prefs[prefKey] = prefKey === "catLimit" ? Number(val) : val;
           saveAppState();
           applyAllPrefs();
+          if (cb) cb();
           playSfx("tap");
         };
       });
@@ -1977,9 +2467,28 @@
 
     wireSeg("themeSeg", "data-theme", "theme");
     wireSeg("densitySeg", "data-density", "density");
-    wireSeg("sizeSeg", "data-size", "size");
     wireSeg("fontSeg", "data-font", "font");
     wireSeg("sfxSeg", "data-sfx", "sfx");
+    wireSeg("handSeg", "data-hand", "hand");
+    wireSeg("wordSizeSeg", "data-wsize", "wsize");
+    wireSeg("exSizeSeg", "data-exsize", "exsize");
+    wireSeg("badgeSizeSeg", "data-bsize", "bsize");
+    wireSeg("hintSizeSeg", "data-hsize", "hsize");
+    wireSeg("catLimitSeg", "data-catlim", "catLimit", () => {
+      if (gardenBridge && gardenBridge.syncMaxCats) gardenBridge.syncMaxCats();
+    });
+
+    if ($("advControlsToggle")) {
+      $("advControlsToggle").onclick = () => {
+        const d = $("advControlsDrawer");
+        const arr = $("advArrow");
+        if (d) d.classList.toggle("hidden");
+        if (arr && d) arr.classList.toggle("open", !d.classList.contains("hidden"));
+      };
+    }
+
+    if ($("openHistoryBtn")) $("openHistoryBtn").onclick = openStudyHistoryModal;
+    if ($("closeHistoryModalBtn")) $("closeHistoryModalBtn").onclick = () => $("historyModal").classList.add("hidden");
 
     if ($("refreshAppBtn")) {
       $("refreshAppBtn").onclick = () => {
@@ -1996,13 +2505,13 @@
 
     $("exportProgressBtn").onclick = async () => {
       const payload = JSON.stringify({
-        v: 1,
+        v: 2,
         app: appState,
         garden: gardenBridge ? gardenBridge.exportState() : null,
       });
       try {
         await navigator.clipboard.writeText(payload);
-        showBulletin("📋 Backup copied to clipboard! Paste into Notes to keep safe.", "info", true);
+        showBulletin("📋 Backup copied to clipboard! Paste into Notes to keep safe.", "info");
       } catch (_) {
         global.prompt("Copy your backup JSON below:", payload);
       }
@@ -2020,18 +2529,25 @@
       try {
         const parsed = JSON.parse(text);
         if (parsed.app) {
-          appState = Object.assign(defaultAppState(), parsed.app);
+          const def = defaultAppState();
+          appState = Object.assign({}, def, parsed.app);
+          appState.filters = Object.assign({}, def.filters, parsed.app.filters || {});
+          appState.prefs = Object.assign({}, def.prefs, parsed.app.prefs || {});
           saveAppState();
           applyAllPrefs();
         }
         if (parsed.garden && gardenBridge) {
           gardenBridge.importState(parsed.garden);
         }
+        renderDictSubMenu();
+        renderPracticeSubMenu();
+        renderPodSubMenu();
         rebuildPracticeDeck(false);
+        rebuildPodQueue();
         refreshViews();
-        showBulletin("📥 Backup restored cleanly!", "info", true);
+        showBulletin("📥 Backup restored cleanly!", "info");
       } catch (_) {
-        showBulletin("⚠️ Invalid backup JSON — nothing changed.", "alert", true);
+        showBulletin("⚠️ Invalid backup JSON — nothing changed.", "alert");
       }
     };
 
@@ -2041,9 +2557,13 @@
       appState = defaultAppState();
       if (gardenBridge) gardenBridge.resetState();
       applyAllPrefs();
+      renderDictSubMenu();
+      renderPracticeSubMenu();
+      renderPodSubMenu();
       rebuildPracticeDeck(false);
+      rebuildPodQueue();
       refreshViews();
-      showBulletin("🔄 All progress reset cleanly.", "info", true);
+      showBulletin("🔄 All progress reset cleanly.", "info");
     };
   }
 
@@ -2052,13 +2572,17 @@
     renderDictionary();
     renderPracticeCard();
     renderStatsView();
-    refreshBroadcast(false);
   }
 
   // ---------------- NAVIGATION, TOP BAR & INFO MODALS ----------------
   function switchTab(tabName) {
+    // Auto-clear temporary search when leaving Dictionary so saved filters return!
+    if (activeTab === "dict" && tabName !== "dict") {
+      clearTempSearch();
+    }
+
     activeTab = tabName;
-    closeAllUnitDropdowns();
+    closeAllDropdowns();
     if (tabName !== "practice") stopAutoShadow();
 
     document.querySelectorAll(".tab-view").forEach((s) => s.classList.remove("active"));
@@ -2069,18 +2593,24 @@
       b.classList.toggle("active", b.dataset.tab === tabName);
     });
 
-    if ($("mainScroll")) $("mainScroll").scrollTop = 0;
+    global.scrollTo(0, 0);
 
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
     if (tabName === "stats") renderStatsView();
-    refreshBroadcast(false);
+    if (tabName === "garden") announceUrgentNews();
     playSfx("tap");
   }
 
   function bindNavigation() {
     $("bottomNav").querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
+      btn.onclick = () => {
+        if (btn.dataset.tab === "dict" && activeTab === "dict" && $("searchInput")) {
+          $("searchInput").focus();
+          return;
+        }
+        switchTab(btn.dataset.tab);
+      };
     });
   }
 
@@ -2093,7 +2623,7 @@
     };
 
     $("themeToggle").onclick = () => {
-      const order = ["sage", "night", "auto"];
+      const order = ["auto", "sage", "night"];
       const idx = order.indexOf(appState.prefs.theme);
       appState.prefs.theme = order[(idx + 1) % order.length];
       saveAppState();
@@ -2102,7 +2632,7 @@
     };
 
     $("bulletinBar").onclick = () => {
-      bulletinDismissed = true;
+      clearTimeout(bulletinTimer);
       $("bulletinBar").classList.add("hidden");
     };
   }
@@ -2148,11 +2678,11 @@
     getRetentionPct,
     getFadingWords,
     getTrickyWords,
+    getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
     playAudio,
     preloadAudio,
     playSfx,
     showBulletin,
-    refreshBroadcast,
     recordPractice,
     addKettlePoints,
     confetti,
@@ -2162,7 +2692,7 @@
       if (activeTab === "garden" && bridge.setActive) bridge.setActive(true);
       const dot = $("gamesGiftDot");
       if (dot && bridge.hasPendingGifts) dot.classList.toggle("hidden", !bridge.hasPendingGifts());
-      refreshBroadcast(true);
+      announceUrgentNews();
     },
   };
 
