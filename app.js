@@ -1,6 +1,11 @@
 /* ==========================================================================
+<<<<<<< HEAD
    app.js — IELTS 7.5 Tea Garden Core Engine (v2.3)
    5-Tab Hub · Zero-Leak Audio · Overnight PWA Sync · Smart UK/US Search
+=======
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2.1)
+   5-Tab Hub, Temp Global Search + 30-History, Granular Typography & Study Log
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -153,12 +158,21 @@
       ],
     },
     games: {
+<<<<<<< HEAD
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
         ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ + 🐟 bonus!"],
         ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
         ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
         ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
+=======
+      title: "ⓘ IELTS Games & Badges Hub",
+      rows: [
+        ["🟢 / 🔵 / 🔥", "Switch between Band 6.5 Warmup, Band 7.5 Core, and Band 8.0+ Hard (pure context & extra seeds!)."],
+        ["⌨️ Spelling", "Dedicated Spelling Challenge sharpens exact British dictation on notorious IELTS traps."],
+        ["⏰ / 🩹", "Use ⏰ Fading or 🩹 Tricky chips to drill the exact words slipping down your Ebbinghaus curve."],
+        ["🏆 Badges", "All 8 Tea-Garden achievements & wildlife unlocks live right below the game tiles."],
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
       ],
     },
     garden: {
@@ -211,13 +225,12 @@
   let selfAudioUrl = null;
   let activeRecMime = "";
 
-  // Podcast defaults: Word + Sentence ("both") & All ("0"), separate open vs play state
+  // Podcast defaults: Word + Sentence ("both") & All ("0")
   let podSubOpen = false;
   let podMode = "both";
   let podLen = 0;
   let podQueue = [];
   let podIdx = 0;
-  let podBarOpen = false;
   let podPlaying = false;
   let podTimer = null;
   let podToken = 0;
@@ -703,6 +716,7 @@
     const safeEx = esc(ex);
     const cleanW = (word || "").trim();
 
+    // Full-idiom placeholder match ("fulfil one's potential" -> "fulfil their potential", "take something for granted")
     if (cleanW && (/\bone's\b/i.test(cleanW) || /\bsomething\b/i.test(cleanW))) {
       const parts = cleanW.split(/\s+/).map((tok, idx) => {
         const low = tok.toLowerCase();
@@ -1234,8 +1248,6 @@
   function recordPractice(wordId, quality, source) {
     const now = nowMs();
     const cur = getCardSrs(wordId);
-    const prevRet = getRetentionPct(wordId);
-    const wasDueOrTricky = (prevRet !== null && prevRet < 75) || (cur.lapses || 0) >= 2 || cur.status === "again";
     if (quality === "good") {
       const nextStage = Math.min(SRS_DAYS.length - 1, (cur.stage || 0) + 1);
       const nextLapses = nextStage >= 3 ? 0 : (cur.lapses || 0);
@@ -1282,9 +1294,6 @@
     }
 
     addKettlePoints(1);
-    if ((!source || source === "card") && gardenBridge && gardenBridge.trackMissionEvent) {
-      gardenBridge.trackMissionEvent("card_review", { wordId, quality, wasDueOrTricky });
-    }
     if (activeTab === "stats") renderStatsView();
   }
 
@@ -2239,7 +2248,7 @@
     card.addEventListener("lostpointercapture", endSwipe);
   }
 
-  // ---------------- PODCAST (OPEN/CLOSE BAR SEPARATE FROM PLAY/PAUSE!) ----------------
+  // ---------------- PODCAST (SLIDING WINDOW AROUND ACTIVE INDEX + AUTO-SCROLL) ----------------
   function rebuildPodQueue() {
     const starred = new Set(appState.starred);
     const f = appState.filters;
@@ -2262,20 +2271,16 @@
     const bar = $("podcastBar");
     const listEl = $("podQueueList");
     const topBtn = $("topPodcastBtn");
-    if (topBtn) topBtn.classList.toggle("active", podBarOpen);
+    if (topBtn) topBtn.classList.toggle("active", podPlaying);
 
     const cur = podQueue[podIdx];
     if (bar) {
-      bar.classList.toggle("hidden", !podBarOpen);
-      if (podBarOpen) {
+      bar.classList.toggle("hidden", !podPlaying);
+      if (podPlaying) {
         $("podCounter").textContent = podQueue.length ? `📻 ${podIdx + 1}/${podQueue.length}` : "📻 0/0";
         $("podWord").textContent = cur ? cur.word : "—";
         $("podZh").textContent = cur ? cur.def : "";
-        const ppBtn = $("podPlayPauseBtn");
-        if (ppBtn) {
-          ppBtn.textContent = podPlaying ? "⏸" : "▶";
-          ppBtn.classList.toggle("play", podPlaying);
-        }
+        $("podPlayPauseBtn").textContent = podPlaying ? "⏸" : "▶";
       }
       syncStickyOffsets();
     }
@@ -2289,14 +2294,13 @@
 
       listEl.innerHTML = renderItems.map((w, localIdx) => {
         const gIdx = winStart + localIdx;
-        const badge = gIdx === podIdx ? (podPlaying ? "🔊" : "⏸") : w.level;
         return `
           <button class="pod-q-item ${gIdx === podIdx ? "playing" : ""}" data-pod-idx="${gIdx}">
             <div class="pod-q-left">
               <strong>${gIdx + 1}. ${esc(w.word)} ${w.ipa ? `<span style="font-weight:500;color:var(--muted);">${esc(w.ipa)}</span>` : ""}</strong>
               <span>${esc(w.def)}</span>
             </div>
-            <div class="pod-q-right">${badge}</div>
+            <div class="pod-q-right">${gIdx === podIdx && podPlaying ? "🔊" : w.level}</div>
           </button>`;
       }).join("");
 
@@ -2346,11 +2350,15 @@
       return;
     }
     stopAutoShadow();
+<<<<<<< HEAD
     clearTimeout(podTimer);
     podToken += 1;
     const myToken = podToken;
     podBarOpen = true;
+=======
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
     podPlaying = true;
+    $("podcastBar").classList.remove("hidden");
     renderPodcastUi();
     runPodcastTick(myToken);
   }
@@ -2359,6 +2367,7 @@
     podPlaying = false;
     podToken += 1;
     clearTimeout(podTimer);
+<<<<<<< HEAD
     stopCurrentAudio();
     renderPodcastUi();
   }
@@ -2369,6 +2378,9 @@
     podToken += 1;
     clearTimeout(podTimer);
     stopCurrentAudio();
+=======
+    sharedAudio.pause();
+>>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
     renderPodcastUi();
   }
 
@@ -2447,7 +2459,7 @@
 
   function bindPodcastControls() {
     $("topPodcastBtn").onclick = () => {
-      if (podBarOpen) closePodcastBar();
+      if (podPlaying) pausePodcast();
       else startPodcastPlay();
     };
     $("podPlayPauseBtn").onclick = () => (podPlaying ? pausePodcast() : startPodcastPlay());
@@ -2800,7 +2812,6 @@
 
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
-    if (tabName === "games" && gardenBridge && gardenBridge.refreshGamesHub) gardenBridge.refreshGamesHub();
     if (tabName === "stats") renderStatsView();
     if (tabName === "garden") announceUrgentNews();
     playSfx("tap");
@@ -2877,7 +2888,6 @@
   }
 
   global.AppAPI = {
-    switchTab,
     getWords: () => vocab,
     getLevels: () => meta.levels || [],
     getUnits: (lv) => (meta.units && meta.units[lv]) || [],
