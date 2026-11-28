@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v2.2)
-   5-Tab Hub, Temp Global Search + 30-History, Podcast Play/Pause & Study Log
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2.3)
+   5-Tab Hub · Zero-Leak Audio · Overnight PWA Sync · Smart UK/US Search
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -32,6 +32,13 @@
     { key: "phr.", label: "phr. Idioms & Chunks" },
     { key: "TRAP", label: "⚠️ Spelling Traps" },
   ];
+
+  const SEARCH_PLACEHOLDERS = {
+    all: "Search all words, 中文, paraphrase…",
+    word: "Search Headwords only…",
+    ex: "Search Example Sentences only…",
+    para: "Search Paraphrases only…",
+  };
 
   const THEME_META_COLORS = {
     sage: "#1a5840",
@@ -128,7 +135,7 @@
     dict: {
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
-        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches."],
+        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches. A golden dot means scope is narrowed."],
         ["All ▾ / Skill ▾", "Tap All ▾ to filter by Noun, Verb, Adj, Chunk, or Spelling Traps; tap a Skill chip for its Units (saved automatically!)."],
         ["⚡ Temp Search", "Typing searches across all words temporarily without wiping your filters—tap ✕ or switch tabs to restore them."],
         ["🧠 / ⇄", "Real-time Ebbinghaus retention % and Band 7.5 Paraphrase pairs."],
@@ -145,18 +152,15 @@
         ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 🐟 +1 🌱)! 5-Min-Mix targets fading (<72%) & tricky words."],
       ],
     },
-
-	games: {
+    games: {
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading."],
+        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ + 🐟 bonus!"],
         ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
         ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
         ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
       ],
     },
-
-	
     garden: {
       title: "ⓘ English Cottage Tea Garden",
       rows: [
@@ -190,6 +194,7 @@
   const audioPreloadCache = new Map();
   let currentPlayingBtn = null;
   let audioPlayToken = 0;
+  let activeAudioCancel = null;
 
   let lastEchoTargetId = null;
   let lastEchoKind = "word";
@@ -197,6 +202,7 @@
 
   let shadowRunning = false;
   let shadowTimer = null;
+  let shadowToken = 0;
 
   let mediaRecorder = null;
   let recStream = null;
@@ -214,11 +220,14 @@
   let podBarOpen = false;
   let podPlaying = false;
   let podTimer = null;
+  let podToken = 0;
 
   let audioCtx = null;
   let bulletinTimer = null;
   let lastUrgentMsg = "";
   let searchHistSaveTimer = null;
+  let lastVisibleDayKey = "";
+  let lastAppliedTheme = "";
 
   function $(id) {
     return document.getElementById(id);
@@ -324,7 +333,7 @@
     document.documentElement.style.setProperty("--pod-h", podH);
   }
 
-  // ---------------- SAFE AUDIO LIFECYCLE ----------------
+  // ---------------- SAFE AUDIO & OVERNIGHT PWA LIFECYCLE ----------------
   function isRecordingNow() {
     return Boolean(mediaRecorder && mediaRecorder.state === "recording");
   }
@@ -340,12 +349,37 @@
     }
   }
 
-  function installAudioLifecycleGuards() {
+  function installLifecycleGuards() {
+    lastVisibleDayKey = todayKey();
+    lastAppliedTheme = resolveTheme(appState.prefs.theme);
+
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && !isRecordingNow()) {
-        if (audioCtx && audioCtx.state !== "running") {
-          audioCtx.resume().catch(() => {});
+      if (document.visibilityState !== "visible") return;
+
+      if (!isRecordingNow() && audioCtx && audioCtx.state !== "running") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      if (gardenBridge && gardenBridge.syncDailyLifecycle) {
+        gardenBridge.syncDailyLifecycle();
+      }
+
+      const curDay = todayKey();
+      const curTheme = resolveTheme(appState.prefs.theme);
+      const dayChanged = curDay !== lastVisibleDayKey;
+      const themeChanged = curTheme !== lastAppliedTheme;
+
+      if (themeChanged) {
+        applyAllPrefs();
+      }
+      if (dayChanged) {
+        lastVisibleDayKey = curDay;
+        lastUrgentMsg = "";
+        refreshViews();
+        if (gardenBridge && gardenBridge.refreshGamesHub) {
+          gardenBridge.refreshGamesHub();
         }
+        announceUrgentNews();
       }
     });
   }
@@ -395,7 +429,7 @@
       navigator.storage.persist().catch(() => {});
     }
 
-    installAudioLifecycleGuards();
+    installLifecycleGuards();
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
@@ -409,11 +443,11 @@
     bindStatsControls();
     bindInfoModals();
 
-    sharedAudio.addEventListener("loadedmetadata", () => {
+    const applySpeedRate = () => {
       sharedAudio.playbackRate = appState.prefs.speed || 1.0;
-    });
-    sharedAudio.addEventListener("ended", clearPlayingBtn);
-    sharedAudio.addEventListener("error", clearPlayingBtn);
+    };
+    sharedAudio.addEventListener("loadedmetadata", applySpeedRate);
+    sharedAudio.addEventListener("playing", applySpeedRate);
 
     await loadVocabData();
     renderDictSubMenu();
@@ -426,6 +460,9 @@
     renderPracticeCard();
     renderStatsView();
     renderSearchHistory();
+    if (gardenBridge && gardenBridge.refreshGamesHub) {
+      gardenBridge.refreshGamesHub();
+    }
     announceUrgentNews();
   }
 
@@ -537,6 +574,10 @@
   }
 
   // ---------------- WORD ANATOMY & IRREGULAR/VARIATION HIGHLIGHTER ----------------
+  function isSpellingTrap(word) {
+    return SPELLING_TRAP_WORDS.has(String(word || "").trim().toLowerCase());
+  }
+
   function getWordAnatomy(entry) {
     const raw = (entry.word || "").trim();
     const low = raw.toLowerCase();
@@ -709,16 +750,16 @@
 
   function matchesPosFilter(entry, posKey) {
     if (!posKey || posKey === "ALL") return true;
-    if (posKey === "TRAP") return SPELLING_TRAP_WORDS.has((entry.word || "").toLowerCase());
+    if (posKey === "TRAP") return isSpellingTrap(entry.word);
     return (entry.pos || "").toLowerCase().startsWith(posKey.replace(".", ""));
   }
 
   function normalizeSearch(s) {
     return (s || "")
       .toLowerCase()
-      .replace(/ize\b/g, "ise")
-      .replace(/ization\b/g, "isation")
-      .replace(/our\b/g, "or")
+      .replace(/iz(e|ed|es|ing|ation)/g, "is$1")
+      .replace(/yz(e|ed|es|ing)/g, "ys$1")
+      .replace(/our(s|ed|ing|able|hood)?\b/g, "or$1")
       .replace(/['’\-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -733,9 +774,18 @@
     return prefTheme || "sage";
   }
 
+  function syncSearchScopeUi() {
+    const scope = appState.prefs.searchScope || "all";
+    const toggle = $("searchDropToggle");
+    const input = $("searchInput");
+    if (toggle) toggle.classList.toggle("scoped", scope !== "all");
+    if (input) input.placeholder = SEARCH_PLACEHOLDERS[scope] || SEARCH_PLACEHOLDERS.all;
+  }
+
   function applyAllPrefs() {
     const p = appState.prefs;
     const effectiveTheme = resolveTheme(p.theme);
+    lastAppliedTheme = effectiveTheme;
     const root = document.documentElement;
     root.setAttribute("data-theme", effectiveTheme);
     root.setAttribute("data-density", p.density || "compact");
@@ -750,6 +800,7 @@
     if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[effectiveTheme] || "#1a5840");
 
     const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
+    sharedAudio.playbackRate = spd;
     const spdBtn = $("speedToggle");
     if (spdBtn) {
       spdBtn.textContent = spd < 1 ? "🐢" : "🐇";
@@ -772,6 +823,7 @@
     syncSegActive("hintSizeSeg", "data-hsize", p.hsize);
     syncSegActive("catLimitSeg", "data-catlim", p.catLimit);
     syncSegActive("searchScopeRow", "data-scope", p.searchScope);
+    syncSearchScopeUi();
     syncStickyOffsets();
 
     if (gardenBridge && gardenBridge.syncTheme) {
@@ -861,10 +913,22 @@
     }
   }
 
-  function playAudio(url, btnEl, fallbackText) {
+  function stopCurrentAudio() {
     audioPlayToken += 1;
-    const token = audioPlayToken;
+    const cancel = activeAudioCancel;
+    activeAudioCancel = null;
+    if (cancel) cancel();
+    else sharedAudio.pause();
     clearPlayingBtn();
+  }
+
+  function playAudio(url, btnEl, fallbackText, opts) {
+    if (podPlaying && !(opts && opts.fromPodcast)) {
+      pausePodcast();
+    }
+
+    stopCurrentAudio();
+    const token = audioPlayToken;
 
     if (!url) {
       if (fallbackText && global.speechSynthesis) {
@@ -876,11 +940,26 @@
           if (btnEl) {
             currentPlayingBtn = btnEl;
             btnEl.classList.add("playing");
-            u.onend = () => { if (token === audioPlayToken) clearPlayingBtn(); };
-            u.onerror = () => { if (token === audioPlayToken) clearPlayingBtn(); };
           }
-          global.speechSynthesis.speak(u);
-          return Promise.resolve();
+          return new Promise((resolve) => {
+            let settled = false;
+            const done = () => {
+              if (settled) return;
+              settled = true;
+              if (token === audioPlayToken) {
+                clearPlayingBtn();
+                activeAudioCancel = null;
+              }
+              resolve();
+            };
+            activeAudioCancel = () => {
+              try { global.speechSynthesis.cancel(); } catch (_) {}
+              done();
+            };
+            u.onend = done;
+            u.onerror = done;
+            global.speechSynthesis.speak(u);
+          });
         } catch (_) {}
       }
       showBulletin("🔇 MP3 not generated yet — run `python build_vocab.py`!", "alert");
@@ -893,11 +972,21 @@
     }
 
     return new Promise((resolve) => {
+      let settled = false;
       const done = () => {
-        if (token === audioPlayToken) clearPlayingBtn();
+        if (settled) return;
+        settled = true;
+        if (token === audioPlayToken) {
+          clearPlayingBtn();
+          activeAudioCancel = null;
+        }
         sharedAudio.removeEventListener("ended", done);
         sharedAudio.removeEventListener("error", done);
         resolve();
+      };
+      activeAudioCancel = () => {
+        sharedAudio.pause();
+        done();
       };
       sharedAudio.pause();
       sharedAudio.currentTime = 0;
@@ -943,8 +1032,8 @@
     recordedKind = targetIsSentence ? "ex" : "word";
 
     try {
-      sharedAudio.pause();
-      clearPlayingBtn();
+      if (podPlaying) pausePodcast();
+      stopCurrentAudio();
       if (audioCtx && audioCtx.state === "running") {
         try { await audioCtx.suspend(); } catch (_) {}
       }
@@ -968,6 +1057,9 @@
           recStream.getTracks().forEach((t) => t.stop());
           recStream = null;
         }
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = "playback";
+        } catch (_) {}
         recBtn.classList.remove("recording");
         statusEl.classList.remove("hidden");
         const msg = ev && ev.error ? ev.error.message : "Recorder error";
@@ -981,6 +1073,9 @@
           recStream = null;
         }
         recBtn.classList.remove("recording");
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = "playback";
+        } catch (_) {}
 
         if (!recChunks.length) {
           statusEl.classList.remove("hidden");
@@ -1021,6 +1116,9 @@
         recStream.getTracks().forEach((t) => t.stop());
         recStream = null;
       }
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (_) {}
       recBtn.classList.remove("recording");
       const reason = err && err.name ? `${err.name}: ${err.message || ""}` : "Microphone permission needed";
       statusEl.classList.remove("hidden");
@@ -1044,16 +1142,25 @@
 
     statusEl.classList.remove("hidden");
     statusEl.textContent = useEx ? "🇬🇧 Native sentence…" : "🇬🇧 Native word…";
-    await playAudio(
+    const nativePromise = playAudio(
       useEx ? (item.exAudio || item.wordAudio) : (item.wordAudio || item.exAudio),
       $("echoReplayBtn"),
       useEx ? item.ex : item.word
     );
+    const nativeToken = audioPlayToken;
+    await nativePromise;
+    if (audioPlayToken !== nativeToken || activeTab !== "practice") return;
 
     await new Promise((r) => setTimeout(r, 260));
+    if (audioPlayToken !== nativeToken || activeTab !== "practice") return;
+
     statusEl.textContent = "🗣️ Your voice…";
-    await playAudio(selfAudioUrl, $("echoPlaySelfBtn"));
-    statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
+    const selfPromise = playAudio(selfAudioUrl, $("echoPlaySelfBtn"));
+    const selfToken = audioPlayToken;
+    await selfPromise;
+    if (audioPlayToken === selfToken && activeTab === "practice") {
+      statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
+    }
   }
 
   // ---------------- NEWS-ONLY AUTO-HIDING BROADCAST MARQUEE ----------------
@@ -1216,10 +1323,12 @@
 
   function toggleStar(wordId) {
     const idx = appState.starred.indexOf(wordId);
+    const nowStarred = idx < 0;
     if (idx >= 0) appState.starred.splice(idx, 1);
     else appState.starred.push(wordId);
     saveAppState();
     playSfx("tap");
+    return nowStarred;
   }
 
   // ---------------- TAB 1: TEMPORARY GLOBAL SEARCH, HISTORY (30) & DICTIONARY ----------------
@@ -1262,6 +1371,7 @@
     const toggle = $("searchDropToggle");
     if (drop) drop.classList.toggle("hidden", !searchDropOpen);
     if (toggle) toggle.classList.toggle("open", searchDropOpen);
+    syncSearchScopeUi();
   }
 
   function getDictFiltered() {
@@ -1317,7 +1427,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            ? vocab.filter((w) => isSpellingTrap(w.word)).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.dictPos === pf.key ? "active" : ""}" data-dpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -1479,8 +1589,14 @@
 
     $("wordList").querySelectorAll("[data-star]").forEach((btn) => {
       btn.onclick = () => {
-        toggleStar(btn.dataset.star);
-        renderDictionary();
+        const nowStarred = toggleStar(btn.dataset.star);
+        const rawQuery = ($("searchInput") ? $("searchInput").value : "").trim();
+        if (!rawQuery && appState.filters.dictSkill === "STAR") {
+          renderDictionary();
+        } else {
+          btn.classList.toggle("starred", nowStarred);
+          btn.textContent = nowStarred ? "★" : "☆";
+        }
       };
     });
     $("wordList").querySelectorAll("[data-play-word]").forEach((btn) => {
@@ -1690,7 +1806,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            ? vocab.filter((w) => isSpellingTrap(w.word)).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.practicePos === pf.key ? "active" : ""}" data-ppos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -1857,7 +1973,11 @@
     if (appState.prefs.autoPlay && !shadowRunning && !recallFlip && activeTab === "practice") {
       lastEchoTargetId = item.id;
       lastEchoKind = "word";
-      setTimeout(() => playAudio(item.wordAudio, $("cardPlayWord"), item.word), 80);
+      setTimeout(() => {
+        if (activeTab === "practice" && practiceDeck[practiceIdx] && practiceDeck[practiceIdx].id === item.id) {
+          playAudio(item.wordAudio, $("cardPlayWord"), item.word);
+        }
+      }, 80);
     }
   }
 
@@ -1896,14 +2016,17 @@
 
   function stopAutoShadow() {
     shadowRunning = false;
+    shadowToken += 1;
     clearTimeout(shadowTimer);
+    stopCurrentAudio();
     if ($("autoShadowBtn")) $("autoShadowBtn").classList.remove("running");
     if ($("shadowStatus")) $("shadowStatus").classList.add("hidden");
   }
 
-  async function runShadowStep() {
-    if (!shadowRunning || !practiceDeck.length || activeTab !== "practice") {
-      stopAutoShadow();
+  async function runShadowStep(token) {
+    const myToken = token !== undefined ? token : ++shadowToken;
+    if (!shadowRunning || myToken !== shadowToken || !practiceDeck.length || activeTab !== "practice") {
+      if (myToken === shadowToken) stopAutoShadow();
       return;
     }
     const item = practiceDeck[practiceIdx];
@@ -1913,11 +2036,11 @@
     lastEchoTargetId = item.id;
     lastEchoKind = "word";
     await playAudio(item.wordAudio, $("cardPlayWord"), item.word);
-    if (!shadowRunning) return;
+    if (!shadowRunning || myToken !== shadowToken) return;
 
     st.textContent = "🎙️ Repeat word aloud…";
     await new Promise((r) => { shadowTimer = setTimeout(r, 1200); });
-    if (!shadowRunning) return;
+    if (!shadowRunning || myToken !== shadowToken) return;
 
     if (item.ex) {
       revealCardAnswer();
@@ -1925,17 +2048,19 @@
       lastEchoTargetId = item.id;
       lastEchoKind = "ex";
       await playAudio(item.exAudio, $("cardPlayEx"), item.ex);
-      if (!shadowRunning) return;
+      if (!shadowRunning || myToken !== shadowToken) return;
       st.textContent = "🎙️ Shadow the sentence…";
       await new Promise((r) => { shadowTimer = setTimeout(r, 2000); });
-      if (!shadowRunning) return;
+      if (!shadowRunning || myToken !== shadowToken) return;
     }
 
     stepPracticeCard(1);
-    shadowTimer = setTimeout(runShadowStep, 300);
+    shadowTimer = setTimeout(() => runShadowStep(myToken), 300);
   }
 
   function bindPracticeControls() {
+    let swipeBusy = false;
+
     const pRow = $("practiceFilterRow");
     if (pRow) {
       pRow.querySelectorAll("[data-deck]").forEach((btn) => {
@@ -2038,10 +2163,10 @@
       playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     };
 
-    $("prevCardBtn").onclick = () => stepPracticeCard(-1);
-    $("nextCardBtn").onclick = () => stepPracticeCard(1);
-    $("markAgainBtn").onclick = () => rateCurrentCard("again");
-    $("markKnownBtn").onclick = () => rateCurrentCard("good");
+    $("prevCardBtn").onclick = () => { if (!swipeBusy) stepPracticeCard(-1); };
+    $("nextCardBtn").onclick = () => { if (!swipeBusy) stepPracticeCard(1); };
+    $("markAgainBtn").onclick = () => { if (!swipeBusy) rateCurrentCard("again"); };
+    $("markKnownBtn").onclick = () => { if (!swipeBusy) rateCurrentCard("good"); };
     $("quickMixBtn").onclick = startFiveMinMix;
 
     const card = $("studyCard");
@@ -2052,7 +2177,7 @@
     let lockedAxis = null;
 
     card.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button, input, a")) return;
+      if (swipeBusy || e.target.closest("button, input, a")) return;
       startX = e.clientX;
       startY = e.clientY;
       dx = 0;
@@ -2073,7 +2198,10 @@
           card.classList.remove("dragging");
           return;
         }
-        if (Math.abs(moveX) > 10) lockedAxis = "x";
+        if (Math.abs(moveX) > 10) {
+          lockedAxis = "x";
+          try { card.setPointerCapture(e.pointerId); } catch (_) {}
+        }
       }
       if (lockedAxis !== "x") return;
 
@@ -2092,9 +2220,13 @@
 
       if (lockedAxis === "x" && Math.abs(dx) >= 82) {
         const isRight = dx > 0;
+        swipeBusy = true;
         card.style.transform = `translateX(${isRight ? 420 : -420}px) rotate(${isRight ? 16 : -16}deg)`;
         card.style.opacity = "0";
-        setTimeout(() => rateCurrentCard(isRight ? "good" : "again"), 150);
+        setTimeout(() => {
+          swipeBusy = false;
+          rateCurrentCard(isRight ? "good" : "again");
+        }, 150);
       } else {
         card.style.transform = "";
         $("stampRight").style.opacity = "0";
@@ -2104,6 +2236,7 @@
 
     card.addEventListener("pointerup", endSwipe);
     card.addEventListener("pointercancel", endSwipe);
+    card.addEventListener("lostpointercapture", endSwipe);
   }
 
   // ---------------- PODCAST (OPEN/CLOSE BAR SEPARATE FROM PLAY/PAUSE!) ----------------
@@ -2181,29 +2314,29 @@
     }
   }
 
-  async function runPodcastTick() {
-    if (!podPlaying || !podQueue.length) return;
+  async function runPodcastTick(token) {
+    if (!podPlaying || token !== podToken || !podQueue.length) return;
     if (podIdx >= podQueue.length) podIdx = 0;
     const item = podQueue[podIdx];
     const nextItem = podQueue[(podIdx + 1) % podQueue.length];
     preloadAudio([item.wordAudio, item.exAudio, nextItem ? nextItem.wordAudio : ""]);
     renderPodcastUi();
 
-    await playAudio(item.wordAudio, null, item.word);
-    if (!podPlaying) return;
+    await playAudio(item.wordAudio, null, item.word, { fromPodcast: true });
+    if (!podPlaying || token !== podToken) return;
 
     if (podMode === "both" && item.ex) {
       await new Promise((r) => { podTimer = setTimeout(r, 450); });
-      if (!podPlaying) return;
-      await playAudio(item.exAudio, null, item.ex);
-      if (!podPlaying) return;
+      if (!podPlaying || token !== podToken) return;
+      await playAudio(item.exAudio, null, item.ex, { fromPodcast: true });
+      if (!podPlaying || token !== podToken) return;
     }
 
     await new Promise((r) => { podTimer = setTimeout(r, 900); });
-    if (!podPlaying) return;
+    if (!podPlaying || token !== podToken) return;
 
     podIdx = (podIdx + 1) % podQueue.length;
-    runPodcastTick();
+    runPodcastTick(token);
   }
 
   function startPodcastPlay() {
@@ -2213,26 +2346,29 @@
       return;
     }
     stopAutoShadow();
+    clearTimeout(podTimer);
+    podToken += 1;
+    const myToken = podToken;
     podBarOpen = true;
     podPlaying = true;
     renderPodcastUi();
-    runPodcastTick();
+    runPodcastTick(myToken);
   }
 
   function pausePodcast() {
     podPlaying = false;
+    podToken += 1;
     clearTimeout(podTimer);
-    sharedAudio.pause();
-    clearPlayingBtn();
+    stopCurrentAudio();
     renderPodcastUi();
   }
 
   function closePodcastBar() {
     podPlaying = false;
     podBarOpen = false;
+    podToken += 1;
     clearTimeout(podTimer);
-    sharedAudio.pause();
-    clearPlayingBtn();
+    stopCurrentAudio();
     renderPodcastUi();
   }
 
@@ -2257,7 +2393,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
+            ? vocab.filter((w) => isSpellingTrap(w.word)).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.podPos === pf.key ? "active" : ""}" data-podpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -2303,13 +2439,21 @@
     });
   }
 
+  function closePodcastModal() {
+    podSubOpen = false;
+    renderPodSubMenu();
+    $("podcastModal").classList.add("hidden");
+  }
+
   function bindPodcastControls() {
     $("topPodcastBtn").onclick = () => {
       if (podBarOpen) closePodcastBar();
       else startPodcastPlay();
     };
     $("podPlayPauseBtn").onclick = () => (podPlaying ? pausePodcast() : startPodcastPlay());
-    $("podOpenListBtn").onclick = () => {
+    if ($("podCloseBarBtn")) $("podCloseBarBtn").onclick = closePodcastBar;
+
+    const openList = () => {
       renderPodcastUi();
       $("podcastModal").classList.remove("hidden");
       setTimeout(() => {
@@ -2317,19 +2461,12 @@
         if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 60);
     };
-    $("podInfoTap").onclick = () => {
-      renderPodcastUi();
-      $("podcastModal").classList.remove("hidden");
-      setTimeout(() => {
-        const activeEl = $("podQueueList").querySelector(".pod-q-item.playing");
-        if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 60);
-    };
-    $("closePodcastModalBtn").onclick = () => {
-      podSubOpen = false;
-      renderPodSubMenu();
-      $("podcastModal").classList.add("hidden");
-    };
+    $("podOpenListBtn").onclick = openList;
+    $("podInfoTap").onclick = openList;
+    $("closePodcastModalBtn").onclick = closePodcastModal;
+    $("podcastModal").addEventListener("click", (e) => {
+      if (e.target === $("podcastModal")) closePodcastModal();
+    });
 
     const pfRow = $("podFilterRow");
     if (pfRow) {
@@ -2533,6 +2670,11 @@
 
     if ($("openHistoryBtn")) $("openHistoryBtn").onclick = openStudyHistoryModal;
     if ($("closeHistoryModalBtn")) $("closeHistoryModalBtn").onclick = () => $("historyModal").classList.add("hidden");
+    if ($("historyModal")) {
+      $("historyModal").addEventListener("click", (e) => {
+        if (e.target === $("historyModal")) $("historyModal").classList.add("hidden");
+      });
+    }
 
     if ($("refreshAppBtn")) {
       $("refreshAppBtn").onclick = () => {
@@ -2572,17 +2714,26 @@
       if (!text.trim()) return;
       try {
         const parsed = JSON.parse(text);
-        if (parsed.app) {
+        if (parsed.app && typeof parsed.app === "object") {
           const def = defaultAppState();
-          appState = Object.assign({}, def, parsed.app);
-          appState.filters = Object.assign({}, def.filters, parsed.app.filters || {});
-          appState.prefs = Object.assign({}, def.prefs, parsed.app.prefs || {});
+          const a = parsed.app;
+          appState = {
+            srs: a.srs && typeof a.srs === "object" ? a.srs : {},
+            starred: Array.isArray(a.starred) ? a.starred : [],
+            daily: a.daily && typeof a.daily === "object" ? a.daily : {},
+            kettle: typeof a.kettle === "number" ? a.kettle : 0,
+            searchHistory: Array.isArray(a.searchHistory) ? a.searchHistory.slice(0, MAX_SEARCH_HIST) : [],
+            historyLog: Array.isArray(a.historyLog) ? a.historyLog.slice(0, MAX_STUDY_LOG) : [],
+            filters: Object.assign({}, def.filters, a.filters || {}),
+            prefs: Object.assign({}, def.prefs, a.prefs || {}),
+          };
           saveAppState();
           applyAllPrefs();
         }
         if (parsed.garden && gardenBridge) {
           gardenBridge.importState(parsed.garden);
         }
+        lastVisibleDayKey = todayKey();
         renderSearchHistory();
         renderDictSubMenu();
         renderPracticeSubMenu();
@@ -2601,6 +2752,7 @@
       localStorage.removeItem(APP_STORAGE_KEY);
       appState = defaultAppState();
       lastUrgentMsg = "";
+      lastVisibleDayKey = todayKey();
       if (gardenBridge) gardenBridge.resetState();
       applyAllPrefs();
       renderSearchHistory();
@@ -2629,7 +2781,12 @@
 
     activeTab = tabName;
     closeAllDropdowns();
-    if (tabName !== "practice") stopAutoShadow();
+    if (tabName !== "practice") {
+      stopAutoShadow();
+      if (isRecordingNow()) {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+    }
 
     document.querySelectorAll(".tab-view").forEach((s) => s.classList.remove("active"));
     const target = $(`view-${tabName}`);
@@ -2697,6 +2854,9 @@
       };
     });
     $("closeInfoModalBtn").onclick = () => $("infoModal").classList.add("hidden");
+    $("infoModal").addEventListener("click", (e) => {
+      if (e.target === $("infoModal")) $("infoModal").classList.add("hidden");
+    });
   }
 
   function shuffle(arr) {
@@ -2726,6 +2886,8 @@
     getRetentionPct,
     getFadingWords,
     getTrickyWords,
+    buildWordVariants,
+    isSpellingTrap,
     getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
     getThemeMode: () => appState.prefs.theme || "auto",
     pausePodcast,
@@ -2742,6 +2904,7 @@
       if (activeTab === "garden" && bridge.setActive) bridge.setActive(true);
       const dot = $("gamesGiftDot");
       if (dot && bridge.hasPendingGifts) dot.classList.toggle("hidden", !bridge.hasPendingGifts());
+      if (vocab.length && bridge.refreshGamesHub) bridge.refreshGamesHub();
       announceUrgentNews();
     },
   };
