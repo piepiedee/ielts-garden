@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v3.1)
-   Persistent Filters · Zero-Leak Audio · PWA Sync · App-Shell Scrolling
+   app.js — IELTS 7.5 Tea Garden Core Engine (v3.2)
+   Ranked Search Match · Keyboard Viewport Resize · App-Shell Scrolling
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -327,7 +327,7 @@
     } catch (_) {}
   }
 
-  // ---------------- STANDALONE MODE & STICKY OFFSETS ----------------
+  // ---------------- STANDALONE MODE & KEYBOARD RESIZE FIX ----------------
   function isStandaloneMode() {
     return (
       (global.matchMedia && global.matchMedia("(display-mode: standalone)").matches) ||
@@ -344,6 +344,17 @@
     const podH = podBar && !podBar.classList.contains("hidden") ? `${podBar.offsetHeight}px` : "0px";
     document.documentElement.style.setProperty("--top-h", topH);
     document.documentElement.style.setProperty("--pod-h", podH);
+  }
+
+  function syncVisualViewport() {
+    if (global.visualViewport) {
+      const updateVp = () => {
+        document.documentElement.style.setProperty("--vp-height", `${global.visualViewport.height}px`);
+      };
+      global.visualViewport.addEventListener("resize", updateVp);
+      global.visualViewport.addEventListener("scroll", updateVp);
+      updateVp();
+    }
   }
 
   // ---------------- SAFE AUDIO & OVERNIGHT PWA LIFECYCLE ----------------
@@ -442,6 +453,7 @@
       navigator.storage.persist().catch(() => {});
     }
 
+    syncVisualViewport();
     installLifecycleGuards();
     installDoubleTapGuard();
     installDropdownDismiss();
@@ -1384,6 +1396,8 @@
         renderSearchDropdownState();
         dictPage = 1;
         renderDictionary();
+        const ds = $("dictScroll");
+        if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
       };
     });
   }
@@ -1404,19 +1418,39 @@
     const f = appState.filters;
 
     if (qRawLow) {
-      return vocab.filter((w) => {
-        if (scope === "word") return normalizeSearch(w.word).includes(qNorm);
-        if (scope === "ex") return normalizeSearch(w.ex).includes(qNorm);
-        if (scope === "para") return normalizeSearch(w.para).includes(qNorm);
-        return (
-          normalizeSearch(w.word).includes(qNorm) ||
-          (w.def || "").toLowerCase().includes(qRawLow) ||
-          normalizeSearch(w.para).includes(qNorm) ||
-          normalizeSearch(w.ex).includes(qNorm) ||
-          (w.ipa || "").toLowerCase().includes(qRawLow) ||
-          (w.unit || "").toLowerCase().includes(qRawLow)
-        );
-      });
+      const scored = [];
+      for (const w of vocab) {
+        let score = 0;
+        const wNorm = normalizeSearch(w.word);
+        const wLow = (w.word || "").toLowerCase();
+        const defLow = (w.def || "").toLowerCase();
+        const paraNorm = normalizeSearch(w.para);
+        const exNorm = normalizeSearch(w.ex);
+
+        if (scope === "word" || scope === "all") {
+          if (wLow === qRawLow || wNorm === qNorm) score = Math.max(score, 100);
+          else if (wLow.startsWith(qRawLow) || wNorm.startsWith(qNorm)) score = Math.max(score, 80);
+          else if (wLow.includes(qRawLow) || wNorm.includes(qNorm)) score = Math.max(score, 60);
+        }
+        if (scope === "all") {
+          if (defLow === qRawLow) score = Math.max(score, 90);
+          else if (defLow.includes(qRawLow)) score = Math.max(score, 40);
+
+          if (paraNorm === qNorm) score = Math.max(score, 85);
+          else if (paraNorm.includes(qNorm)) score = Math.max(score, 30);
+
+          if (exNorm.includes(qNorm)) score = Math.max(score, 20);
+          if ((w.ipa || "").toLowerCase().includes(qRawLow)) score = Math.max(score, 10);
+          if ((w.unit || "").toLowerCase().includes(qRawLow)) score = Math.max(score, 10);
+        }
+        if (scope === "para" && paraNorm.includes(qNorm)) score = Math.max(score, 100);
+        if (scope === "ex" && exNorm.includes(qNorm)) score = Math.max(score, 100);
+
+        if (score > 0) {
+          scored.push({ w, score });
+        }
+      }
+      return scored.sort((a, b) => b.score - a.score).map((x) => x.w);
     }
 
     return vocab.filter((w) => {
@@ -1692,6 +1726,11 @@
     }
 
     if (searchEl) {
+      searchEl.addEventListener("focus", () => {
+        const ds = $("dictScroll");
+        if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
       searchEl.addEventListener("input", () => {
         const val = searchEl.value.trim();
         clearBtn.classList.toggle("hidden", !val);
@@ -1699,6 +1738,8 @@
         searchTimer = setTimeout(() => {
           dictPage = 1;
           renderDictionary();
+          const ds = $("dictScroll");
+          if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
         }, 120);
 
         clearTimeout(searchHistSaveTimer);
@@ -1706,12 +1747,15 @@
           searchHistSaveTimer = setTimeout(() => recordSearchHistory(val), 1100);
         }
       });
+      
       searchEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && searchEl.value.trim()) {
           recordSearchHistory(searchEl.value.trim());
           searchDropOpen = false;
           renderSearchDropdownState();
           searchEl.blur();
+          const ds = $("dictScroll");
+          if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
         }
       });
     }
@@ -2571,7 +2615,7 @@
       appState.historyLog.map((ev) => {
         const d = new Date(ev.ts);
         const timeStr = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        const srcLbl = ev.s === "flower" ? "🌸 Care" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
+        const srcLbl = ev.s === "flower" ? "🌸 Care" : ev.s === "care_quiz" ? "🌸 Care" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
         return `
           <div class="history-row">
             <div>
@@ -2614,7 +2658,7 @@
     const deepCnt = vocab.filter((w) => getCardSrs(w.id).stage >= 3).length;
 
     if ($("fcDueBadge")) $("fcDueBadge").textContent = `${fadingCnt} fading`;
-    if ($("fcFadingPill")) $("fcFadingPill").textContent = `⏳ Fading (&lt;70%): ${fadingCnt}`;
+    if ($("fcFadingPill")) $("fcFadingPill").textContent = `⏳ Fading (<70%): ${fadingCnt}`;
     if ($("fcLeechPill")) $("fcLeechPill").textContent = `🩹 Tricky (2+ misses): ${trickyCnt}`;
     if ($("fcStrongPill")) $("fcStrongPill").textContent = `🌳 Deep Memory: ${deepCnt}`;
   }
