@@ -1,8 +1,8 @@
-1/* ==========================================================================
-   garden.js — Tea Garden AI, In-Garden Action Bubbles & IELTS Games (v4.0)
+/* ==========================================================================
+   garden.js — Tea Garden AI, In-Garden Action Bubbles & IELTS Games (v4.0.1)
    2-Resource Economy (❤️/🌱) · 1-Question Care Quizzes · Full-Canvas Overlay
    ========================================================================== */
-(function (global) {
+;(function (global) {
   "use strict";
 
   const STORAGE_KEY = "ielts_tea_garden_v1";
@@ -548,9 +548,8 @@
     }
   }
 
-  function countUnclaimedGifts() {
-    const dg = state.dailyGames || {};
-    const gameGifts = ["cloze", "para", "listen", "spell", "sentence", "catchup"].filter((k) => !dg[k]).length;
+  // Red dot ONLY lights up when a completed Daily Mission or Sweep Bonus is ready to claim!
+  function countReadyClaims() {
     ensureDailyMissions();
     const dm = state.dailyMissions;
     const readyMissions = dm.ids.filter((id) => {
@@ -559,7 +558,7 @@
     }).length;
     const claimedAll = dm.ids.every((id) => dm.claimed[id]);
     const sweepReady = claimedAll && !dm.sweepClaimed ? 1 : 0;
-    return gameGifts + readyMissions + sweepReady;
+    return readyMissions + sweepReady;
   }
 
   function getUrgentNews() {
@@ -1300,7 +1299,6 @@
       return;
     }
 
-    // Tapping open sky/grass cleanly dismisses the in-garden overlay
     closeGardenDrawer();
   }
 
@@ -1526,7 +1524,6 @@
       const needsBoost = plot.stage < 2 || (ret !== null && ret < 80);
 
       panel.innerHTML = `
-        <!-- Quick-Action Bubble Row ABOVE Details Card -->
         <div class="gp-bubble-bar">
           ${needsBoost
             ? `<button class="gp-bubble-btn primary" id="waterFlowerBtn">💧 Water</button>`
@@ -1671,7 +1668,6 @@
     const diaryLine = meta.diary[diaryIdx];
 
     panel.innerHTML = `
-      <!-- Quick-Action Bubble Row ABOVE Cat Card -->
       <div class="gp-bubble-bar">
         <button class="gp-bubble-btn primary" id="feedInspectBtn" ${ps.fedToday >= 3 ? "disabled" : ""}>
           ${ps.fedToday >= 3 ? "✨ Full 3/3" : "🐟 Feed"}
@@ -2107,7 +2103,7 @@
   }
 
   function hasPendingGifts() {
-    return countUnclaimedGifts() > 0;
+    return countReadyClaims() > 0;
   }
 
   function renderResourceBar() {
