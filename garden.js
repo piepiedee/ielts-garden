@@ -423,8 +423,13 @@
         createDailyMissionsState(merged.lastDayKey || def.lastDayKey),
         parsed.dailyMissions || {}
       );
-      if (!Array.isArray(merged.dailyMissions.ids) || merged.dailyMissions.ids.length !== 3) {
-        merged.dailyMissions.ids = ["game_champ", "word_rescue", "hard_mode"];
+      const validMissionIds = new Set(MISSION_POOL.map((m) => m.id));
+      if (
+        !Array.isArray(merged.dailyMissions.ids) ||
+        merged.dailyMissions.ids.length !== 3 ||
+        !merged.dailyMissions.ids.every((id) => validMissionIds.has(id))
+      ) {
+        merged.dailyMissions = createDailyMissionsState(merged.lastDayKey || def.lastDayKey);
       }
       if (!Array.isArray(merged.dailyMissions.gamesPlayedSet)) merged.dailyMissions.gamesPlayedSet = [];
       merged.wildlife = Object.assign({}, def.wildlife, parsed.wildlife || {});
@@ -542,23 +547,27 @@
 
   function ensureDailyMissions() {
     const curKey = dayKeyFromMs(virtualNowMs(state.dayOffset));
-    if (!state.dailyMissions || state.dailyMissions.dayKey !== curKey) {
+    const validIds = new Set(MISSION_POOL.map((m) => m.id));
+    const hasValidIds =
+      state.dailyMissions &&
+      Array.isArray(state.dailyMissions.ids) &&
+      state.dailyMissions.ids.length === 3 &&
+      state.dailyMissions.ids.every((id) => validIds.has(id));
+    if (!state.dailyMissions || state.dailyMissions.dayKey !== curKey || !hasValidIds) {
       state.dailyMissions = createDailyMissionsState(curKey);
       saveState();
     }
   }
 
-  // Red dot ONLY lights up when a completed Daily Mission or Sweep Bonus is ready to claim!
+  // Persistent red dot whenever any daily game bonus, mission, or sweep remains unclaimed!
   function countReadyClaims() {
+    const dg = state.dailyGames || {};
+    const pendingGames = ["cloze", "para", "listen", "spell", "sentence", "catchup"].filter((k) => !dg[k]).length;
     ensureDailyMissions();
     const dm = state.dailyMissions;
-    const readyMissions = dm.ids.filter((id) => {
-      const m = MISSION_POOL.find((x) => x.id === id);
-      return m && (dm.progress[id] || 0) >= m.target && !dm.claimed[id];
-    }).length;
-    const claimedAll = dm.ids.every((id) => dm.claimed[id]);
-    const sweepReady = claimedAll && !dm.sweepClaimed ? 1 : 0;
-    return readyMissions + sweepReady;
+    const pendingMissions = dm.ids.filter((id) => !dm.claimed[id]).length;
+    const sweepPending = dm.sweepClaimed ? 0 : 1;
+    return pendingGames + pendingMissions + sweepPending;
   }
 
   function getUrgentNews() {

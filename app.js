@@ -339,6 +339,7 @@
     if (global.visualViewport) {
       const updateVp = () => {
         document.documentElement.style.setProperty("--vp-height", `${global.visualViewport.height}px`);
+        if (global.scrollY !== 0 || global.scrollX !== 0) global.scrollTo(0, 0);
       };
       global.visualViewport.addEventListener("resize", updateVp);
       global.visualViewport.addEventListener("scroll", updateVp);
@@ -1749,13 +1750,24 @@
     });
   }
 
+  function syncSearchingState(isFocused) {
+    const view = $("view-dict");
+    const searchEl = $("searchInput");
+    if (!view || !searchEl) return;
+    const searching = Boolean(isFocused || document.activeElement === searchEl || searchEl.value.trim());
+    view.classList.toggle("is-searching", searching);
+  }
+
   function clearTempSearch() {
     const searchEl = $("searchInput");
-    if (!searchEl || !searchEl.value) return;
-    searchEl.value = "";
-    $("clearSearchBtn").classList.add("hidden");
-    dictPage = 1;
-    renderDictionary();
+    if (!searchEl) return;
+    if (searchEl.value) {
+      searchEl.value = "";
+      $("clearSearchBtn").classList.add("hidden");
+      dictPage = 1;
+      renderDictionary();
+    }
+    syncSearchingState(false);
   }
 
   function bindDictControls() {
@@ -1807,14 +1819,24 @@
     if (searchEl) {
       searchEl.addEventListener("focus", () => {
         if (activeTab !== "dict") switchTab("dict");
+        if (dictSubOpen) {
+          dictSubOpen = false;
+          renderDictSubMenu();
+        }
+        syncSearchingState(true);
         const ds = $("dictScroll");
         if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      searchEl.addEventListener("blur", () => {
+        setTimeout(() => syncSearchingState(false), 90);
       });
 
       searchEl.addEventListener("input", () => {
         if (activeTab !== "dict") switchTab("dict");
         const val = searchEl.value.trim();
         clearBtn.classList.toggle("hidden", !val);
+        syncSearchingState(true);
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
           dictPage = 1;
