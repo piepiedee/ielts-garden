@@ -1,6 +1,6 @@
 /* ==========================================================================
-   garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v2.3)
-   Zero-Reflow 60fps Canvas · Multi-Touch Safe · >=70% Daily Bonus · Unique Quizzes
+   garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v2.4)
+   Persistent Filters Everywhere · Crash-Proof Canvas · >=70% Daily Bonus
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -494,7 +494,7 @@
       messes: [],
       achievements: {},
       wildlife: { frog: false, hedgehog: false, bunny: false },
-      gamePrefs: { skill: "ALL", pos: "ALL", unit: "ALL" },
+      gamePrefs: { skill: "ALL", pos: "ALL", unit: "ALL", unitBySkill: {} },
       stats: {
         gamesPlayed: 0,
         flowersPlanted: 0,
@@ -533,7 +533,13 @@
       }
       if (!Array.isArray(merged.dailyMissions.gamesPlayedSet)) merged.dailyMissions.gamesPlayedSet = [];
       merged.wildlife = Object.assign({}, def.wildlife, parsed.wildlife || {});
-      merged.gamePrefs = Object.assign({}, def.gamePrefs, parsed.gamePrefs || {});
+      const gpRaw = parsed.gamePrefs && typeof parsed.gamePrefs === "object" ? parsed.gamePrefs : {};
+      merged.gamePrefs = {
+        skill: gpRaw.skill || "ALL",
+        pos: gpRaw.pos || "ALL",
+        unit: gpRaw.unit || "ALL",
+        unitBySkill: gpRaw.unitBySkill && typeof gpRaw.unitBySkill === "object" ? Object.assign({}, gpRaw.unitBySkill) : {},
+      };
       merged.stats = Object.assign({}, def.stats, parsed.stats || {});
       if (!Array.isArray(merged.plots) || merged.plots.length !== 36) merged.plots = new Array(36).fill(null);
 
@@ -626,6 +632,18 @@
     return "night";
   }
 
+  function ensureOffscreenReady() {
+    if (!Art()) return false;
+    const w = Art().WORLD_W * Art().PX;
+    const h = Art().WORLD_H * Art().PX;
+    if (!offCtx || offscreen.width !== w || offscreen.height !== h) {
+      offscreen.width = w;
+      offscreen.height = h;
+      offCtx = offscreen.getContext("2d");
+    }
+    return Boolean(offCtx);
+  }
+
   function ensureDailyMissions() {
     const curKey = dayKeyFromMs(virtualNowMs(state.dayOffset));
     if (!state.dailyMissions || state.dailyMissions.dayKey !== curKey) {
@@ -710,6 +728,7 @@
 
   function init() {
     bindUI();
+    syncGameSkillChipLabels();
     reconcileCalendarDay();
     ensureDailyMissions();
     syncRuntimePets();
@@ -718,12 +737,7 @@
     updateCheatClockBadge();
     refreshGamesHub();
     checkAchievements(true);
-
-    if (Art()) {
-      offscreen.width = Art().WORLD_W * Art().PX;
-      offscreen.height = Art().WORLD_H * Art().PX;
-      offCtx = offscreen.getContext("2d");
-    }
+    ensureOffscreenReady();
 
     const vp = $("gardenViewport");
     if (vp && typeof ResizeObserver !== "undefined") {
@@ -1175,9 +1189,11 @@
     isTabVisible = Boolean(active);
     if (isTabVisible) {
       reconcileCalendarDay();
+      ensureOffscreenReady();
       syncViewportSize();
       renderResourceBar();
       updateWeatherLabel();
+      renderFrame();
       if (!rafId && !document.hidden) {
         lastFrameMs = performance.now();
         rafId = requestAnimationFrame(loop);
@@ -1220,7 +1236,7 @@
 
   function renderFrame() {
     const canvas = $("gardenCanvas");
-    if (!canvas || !offCtx || !Art()) return;
+    if (!canvas || !ensureOffscreenReady() || !Art()) return;
     const { sliceW } = getViewportSliceMetrics();
     const PX = Art().PX;
     const targetW = sliceW * PX;
@@ -1257,24 +1273,28 @@
       };
     });
 
-    Art().renderScene(offCtx, {
-      time: simTime,
-      virtualNowMs: now,
-      timeOfDay: getEffectiveTimeOfDay(),
-      rain: state.rain,
-      shootingStar,
-      plots: viewPlots,
-      messes: state.messes,
-      wildlife: state.wildlife,
-      pets: Object.values(runtimePets),
-      callouts,
-    });
+    try {
+      Art().renderScene(offCtx, {
+        time: simTime,
+        virtualNowMs: now,
+        timeOfDay: getEffectiveTimeOfDay(),
+        rain: state.rain,
+        shootingStar,
+        plots: viewPlots,
+        messes: state.messes,
+        wildlife: state.wildlife,
+        pets: Object.values(runtimePets),
+        callouts,
+      });
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, targetW, targetH);
-    ctx.drawImage(offscreen, Math.round(camX) * PX, 0, targetW, targetH, 0, 0, targetW, targetH);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(offscreen, Math.round(camX) * PX, 0, targetW, targetH, 0, 0, targetW, targetH);
+    } catch (err) {
+      if (global.console && console.error) console.error("TeaGarden render error:", err);
+    }
   }
 
   // ---------------- MULTI-TOUCH SAFE CANVAS PAN & HIT-TESTING ----------------
@@ -1707,7 +1727,7 @@
       </div>
     `;
 
-    if (Art()) Art().drawPetPortrait($("inspectPetCanvas"), petId);
+    if (Art() && Art().drawPetPortrait) Art().drawPetPortrait($("inspectPetCanvas"), petId);
     $("gpCloseBtn").onclick = closeGardenDrawer;
     $("feedInspectBtn").onclick = () => {
       feedPet(petId);
@@ -1814,7 +1834,9 @@
       <div class="cat-roster-grid">${cards}</div>
     `;
 
-    if (Art()) body.querySelectorAll("[data-portrait]").forEach((c) => Art().drawPetPortrait(c, c.dataset.portrait));
+    if (Art() && Art().drawPetPortrait) {
+      body.querySelectorAll("[data-portrait]").forEach((c) => Art().drawPetPortrait(c, c.dataset.portrait));
+    }
     body.querySelectorAll("[data-unlock-pet]").forEach((b) => {
       b.onclick = () => {
         const pid = b.dataset.unlockPet;
@@ -2122,9 +2144,15 @@
 
   function updateWeatherLabel() {
     const pill = $("gardenWeatherPill");
-    if (!pill || !Art()) return;
+    if (!pill) return;
+    if (!Art()) {
+      pill.textContent = "⚠️ garden_art.js missing — reload!";
+      return;
+    }
     const tod = getEffectiveTimeOfDay();
-    const sInfo = Art().getSeasonInfo(virtualNowMs(state.dayOffset));
+    const sInfo = typeof Art().getSeasonInfo === "function"
+      ? Art().getSeasonInfo(virtualNowMs(state.dayOffset))
+      : { seasonLabel: "🌿 Garden", holidayLabel: "" };
     const base = TIME_LABELS[tod] || TIME_LABELS.day;
     const hol = sInfo.holidayLabel ? ` · ${sInfo.holidayLabel}` : "";
     const rainTag = state.rain ? " · 🌧️ Drizzle" : "";
@@ -2169,7 +2197,7 @@
       if (!btn.classList.contains("has-sub")) return;
 
       if (sk === "ALL") {
-        const suffix = gp.pos && gp.pos !== "ALL" ? ` · ${gp.pos}` : "";
+        const suffix = gp.skill === "ALL" && gp.pos && gp.pos !== "ALL" ? ` · ${gp.pos}` : "";
         btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▾</i>`;
         btn.classList.toggle("sub-open", Boolean(gameSubOpen && gp.skill === "ALL"));
       } else {
@@ -2238,6 +2266,8 @@
     strip.querySelectorAll("[data-gu]").forEach((b) => {
       b.onclick = () => {
         gp.unit = b.dataset.gu;
+        gp.unitBySkill = gp.unitBySkill || {};
+        gp.unitBySkill[gp.skill] = gp.unit;
         gameSubOpen = false;
         saveState();
         renderGameSubMenu();
@@ -3040,6 +3070,7 @@
           const val = btn.dataset.glvl;
           const isSub = btn.classList.contains("has-sub");
           const gp = state.gamePrefs;
+          gp.unitBySkill = gp.unitBySkill || {};
           const alreadyActive = gp.skill === val;
 
           if (isSub) {
@@ -3047,7 +3078,7 @@
               gameSubOpen = !gameSubOpen;
             } else {
               gp.skill = val;
-              gp.unit = "ALL";
+              gp.unit = val === "ALL" ? "ALL" : (gp.unitBySkill[val] || "ALL");
               gameSubOpen = true;
             }
           } else {
