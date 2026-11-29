@@ -1,6 +1,6 @@
-/* ==========================================================================
-   garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v3.1)
-   Learning-First Economy · 1-Question Care Quizzes · Strict Mission Channels
+1/* ==========================================================================
+   garden.js — Tea Garden AI, In-Garden Action Bubbles & IELTS Games (v4.0)
+   2-Resource Economy (❤️/🌱) · 1-Question Care Quizzes · Full-Canvas Overlay
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -58,7 +58,7 @@
         "Stalked a fluttering yellow butterfly past the lavender border.",
         "Curled up in the Fortnum tea crate while humming to the pond duck.",
         "Watched autumn leaves and blossom petals drift across the stone bridge.",
-        "Knocked gently on the conservatory glass demanding an extra fish biscuit.",
+        "Knocked gently on the conservatory glass demanding an extra biscuit.",
       ],
     },
     {
@@ -208,23 +208,23 @@
   ];
 
   const TOY_SHOP = [
-    { key: "yarn", ico: "🧶", name: "Wool Yarn Ball", cost: 0 },
-    { key: "box", ico: "📦", name: "Fortnum Crate", cost: 0 },
-    { key: "bowl", ico: "🥣", name: "Biscuit Bowl", cost: 0 },
-    { key: "cushion", ico: "🛋️", name: "Tartan Cushion", cost: 6 },
-    { key: "tree", ico: "🪜", name: "Trellis Perch", cost: 10 },
+    { key: "yarn", ico: "🧶", name: "Wool Yarn", cost: 0 },
+    { key: "box", ico: "📦", name: "Tea Crate", cost: 0 },
+    { key: "bowl", ico: "🥣", name: "Milk Bowl", cost: 0 },
+    { key: "cushion", ico: "🛋️", name: "Cushion", cost: 6 },
+    { key: "tree", ico: "🪜", name: "Trellis", cost: 10 },
   ];
 
   const FLOWER_SPECIES = [
-    { key: "rose", ico: "🌹", name: "English Rose" },
+    { key: "rose", ico: "🌹", name: "Rose" },
     { key: "chamomile", ico: "🌼", name: "Chamomile" },
     { key: "lavender", ico: "🪻", name: "Lavender" },
     { key: "bluebell", ico: "🔔", name: "Bluebell" },
-    { key: "tulip", ico: "🌷", name: "Honey Tulip" },
-    { key: "camellia", ico: "🌺", name: "Tea Camellia" },
+    { key: "tulip", ico: "🌷", name: "Tulip" },
+    { key: "camellia", ico: "🌺", name: "Camellia" },
   ];
 
-  // Exclusive Daily Mission Channel (The ONLY way to earn Seeds!)
+  // Exclusive Daily Mission Channel (The ONLY way to earn 🌱 Seeds!)
   const MISSION_POOL = [
     {
       id: "game_champ",
@@ -252,10 +252,10 @@
       target: 2,
       rewardText: "+2 ❤️ +2 🌱",
       grant: (s) => { s.hearts += 2; s.seeds += 2; },
-    }
+    },
   ];
 
-  // Achievements only reward Hearts (and unlock guests)
+  // Achievements reward Hearts + Wildlife Guests ONLY
   const ACHIEVEMENTS = [
     {
       id: "first_bloom",
@@ -379,7 +379,7 @@
       rain: false,
       dayOffset: 0,
       lastDayKey: today,
-      dailyGames: { dayKey: today, cloze: false, para: false, listen: false, spell: false, sentence: false },
+      dailyGames: { dayKey: today, cloze: false, para: false, listen: false, spell: false, sentence: false, catchup: false },
       dailyMissions: createDailyMissionsState(today),
       unlockedPets: ["crumpet"],
       activePets: ["crumpet"],
@@ -550,7 +550,7 @@
 
   function countUnclaimedGifts() {
     const dg = state.dailyGames || {};
-    const gameGifts = ["cloze", "para", "listen", "spell", "sentence"].filter((k) => !dg[k]).length;
+    const gameGifts = ["cloze", "para", "listen", "spell", "sentence", "catchup"].filter((k) => !dg[k]).length;
     ensureDailyMissions();
     const dm = state.dailyMissions;
     const readyMissions = dm.ids.filter((id) => {
@@ -682,6 +682,9 @@
         getVirtualNowMs: () => virtualNowMs(state.dayOffset),
         getUrgentNews,
         grantKettleBonus: () => {
+          state.hearts += 1;
+          saveState();
+          renderResourceBar();
           Object.values(runtimePets).forEach((rp) => {
             rp.boopTimer = 2.8;
             rp.action = "play";
@@ -780,7 +783,7 @@
     }
 
     state.lastDayKey = newDayKey;
-    state.dailyGames = { dayKey: newDayKey, cloze: false, para: false, listen: false, spell: false, sentence: false };
+    state.dailyGames = { dayKey: newDayKey, cloze: false, para: false, listen: false, spell: false, sentence: false, catchup: false };
     state.dailyMissions = createDailyMissionsState(newDayKey);
     state.rain = Math.random() < 0.30;
     pruneExpiredFlowers();
@@ -1093,6 +1096,7 @@
     } else if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
+      closeGardenDrawer();
       if (fullscreen) toggleFullscreen(false);
     }
   }
@@ -1260,14 +1264,14 @@
     if (shootingStar.active && Math.hypot(wx - shootingStar.x, wy - shootingStar.y) < 28) {
       shootingStar.active = false;
       shootingStar.cooldown = 7;
-      state.hearts += 2;
+      state.hearts += 1;
       state.stats.starsCaught = (state.stats.starsCaught || 0) + 1;
       saveState();
       renderResourceBar();
       checkAchievements();
       if (App().playSfx) App().playSfx("levelup");
       if (App().confetti) App().confetti();
-      if (App().showBulletin) App().showBulletin("🌠 Wish granted! Caught a shooting star (+2 ❤️).", "info");
+      if (App().showBulletin) App().showBulletin("🌠 Wish granted! Caught a shooting star (+1 ❤️).", "info");
       return;
     }
 
@@ -1293,16 +1297,14 @@
       const idx = row * G.cols + col;
       if (App().playSfx) App().playSfx("tap");
       openPlotDrawer(idx);
+      return;
     }
+
+    // Tapping open sky/grass cleanly dismisses the in-garden overlay
+    closeGardenDrawer();
   }
 
-  function scrollDrawerIntoView() {
-    setTimeout(() => {
-      global.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
-    }, 45);
-  }
-
-  // ---------------- 1-QUESTION LEARNING-POWERED CARE QUIZ ----------------
+  // ---------------- IN-GARDEN 1-QUESTION LEARNING-POWERED CARE QUIZ ----------------
   function generateQuizPool() {
     const all = App().getWords ? App().getWords() : [];
     const fading = App().getFadingWords ? App().getFadingWords() : [];
@@ -1312,10 +1314,10 @@
     return pool;
   }
 
-  function startCareQuiz(actionTitle, onSuccess, warningMsg = "", resetFails = true) {
+  function startCareQuiz(actionTitle, onSuccess, warningMsg = "", resetFails = true, preferredWordObj = null) {
     if (resetFails) careQuizFails = 0;
     const panel = $("gardenPanel");
-    if (fullscreen) toggleFullscreen(false);
+    if (!panel) return;
     activePlotIdx = -1;
     panel.classList.remove("hidden");
 
@@ -1323,50 +1325,49 @@
     const pool = generateQuizPool();
     if (!pool.length) return onSuccess();
 
-    const item = pool[Math.floor(Math.random() * pool.length)];
-    const isAudio = item.wordAudio && Math.random() > 0.5;
-    const dists = pickDistractors(item, all, 2, null, w => isAudio ? w.word : w.def);
+    const item = preferredWordObj && resetFails
+      ? preferredWordObj
+      : pool[Math.floor(Math.random() * Math.min(25, pool.length))];
+    const isAudio = !preferredWordObj && item.wordAudio && Math.random() > 0.55;
+    const dists = pickDistractors(item, all, 2, null, (w) => (isAudio ? w.word : w.def));
+    if (dists.length < 2) return onSuccess();
     const choices = shuffle([item, ...dists]);
 
-    let qHtml = isAudio
-      ? `<button class="audio-btn primary" id="cqAudioBtn" style="margin-bottom:8px;padding:6px 12px;width:100%;">🔊 Play British Audio</button>
-         <div class="care-quiz-word" style="font-size:0.75rem;">Pick the exact spelling:</div>`
-      : `<div class="care-quiz-word" style="margin-bottom:6px;">
-           <strong style="font-size:1.05rem;">${esc(item.word)}</strong> ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}
-         </div>
-         <div style="font-size:0.75rem;margin-bottom:6px;">Pick the correct meaning:</div>`;
+    const qHtml = isAudio
+      ? `<button class="audio-btn primary" id="cqAudioBtn" style="margin-bottom:6px;padding:6px 12px;width:100%;">🔊 Play British Audio</button>
+         <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">Pick the matching word:</div>`
+      : `<div class="care-quiz-word">
+           <div><strong style="font-size:1.04rem;">${esc(item.word)}</strong> ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}</div>
+           ${item.wordAudio ? `<button class="gp-bubble-btn ico" id="cqAudioBtn" aria-label="Play word">🔊</button>` : ""}
+         </div>`;
 
     panel.innerHTML = `
-      <div class="gp-head">
-        <span class="gp-title">${esc(actionTitle)}</span>
-        <button class="gp-close" id="gpCloseBtn">✕</button>
+      <div class="gp-bubble-bar">
+        <span class="care-quiz-badge">${esc(actionTitle)} · Try ${Math.min(3, careQuizFails + 1)}/3</span>
+        <button class="care-swap-btn" id="cqSwapBtn">🔄 Change</button>
+        <span class="gp-bubble-spacer"></span>
+        <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
       </div>
       <div class="care-quiz-box">
-        <div class="care-quiz-head">
-          <span class="care-quiz-badge">🧠 Quick Care Quiz</span>
-          <button class="care-swap-btn" id="cqSwapBtn">🔄 Change</button>
-        </div>
-        ${warningMsg ? `<div class="care-quiz-msg warn">${warningMsg}</div>` : ""}
-        <div style="margin-top:8px;">
-          ${qHtml}
-          <div class="garden-recall-opts">
-            ${choices.map(c => `
-              <button class="garden-recall-opt" data-cq-id="${c.id}">
-                ${isAudio ? esc(c.word) : esc(c.def)}${(!isAudio && c.para) ? ` · ${esc(c.para)}` : ""}
-              </button>
-            `).join("")}
-          </div>
+        ${warningMsg ? `<div class="care-quiz-msg warn" style="margin-top:0;margin-bottom:7px;">${warningMsg}</div>` : ""}
+        ${qHtml}
+        <div class="garden-recall-opts">
+          ${choices.map((c) => `
+            <button class="garden-recall-opt" data-cq-id="${c.id}">
+              ${isAudio ? esc(c.word) : esc(c.def)}${!isAudio && c.para ? ` · ${esc(c.para)}` : ""}
+            </button>
+          `).join("")}
         </div>
       </div>
     `;
 
     $("gpCloseBtn").onclick = closeGardenDrawer;
-    $("cqSwapBtn").onclick = () => startCareQuiz(actionTitle, onSuccess, "", false);
+    $("cqSwapBtn").onclick = () => startCareQuiz(actionTitle, onSuccess, "", false, null);
 
-    if (isAudio && $("cqAudioBtn")) {
+    if ($("cqAudioBtn")) {
       const triggerPlay = () => App().playAudio && App().playAudio(item.wordAudio, $("cqAudioBtn"), item.word);
       $("cqAudioBtn").onclick = triggerPlay;
-      setTimeout(triggerPlay, 50);
+      if (isAudio) setTimeout(triggerPlay, 50);
     }
 
     panel.querySelectorAll("[data-cq-id]").forEach((btn) => {
@@ -1374,7 +1375,7 @@
         const pickedId = btn.dataset.cqId;
         const ok = pickedId === item.id;
 
-        panel.querySelectorAll("[data-cq-id]").forEach(b => {
+        panel.querySelectorAll("[data-cq-id]").forEach((b) => {
           b.disabled = true;
           if (b.dataset.cqId === item.id) b.classList.add("correct");
           else if (b === btn && !ok) b.classList.add("wrong");
@@ -1384,45 +1385,90 @@
           if (App().recordPractice) App().recordPractice(item.id, "good", "care_quiz");
           if (App().playSfx) App().playSfx("good");
           setTimeout(() => {
-             closeGardenDrawer();
-             onSuccess();
-          }, 600);
+            onSuccess();
+          }, 520);
         } else {
           if (App().recordPractice) App().recordPractice(item.id, "again", "care_quiz");
           if (App().playSfx) App().playSfx("bad");
-          careQuizFails++;
+          careQuizFails += 1;
           if (careQuizFails >= 3) {
             const msgEl = document.createElement("div");
             msgEl.className = "care-quiz-msg";
-            msgEl.innerHTML = "💪 Don't give up — keep studying! Action completed!";
+            msgEl.innerHTML = "💪 Don't give up — keep studying! Completed with love!";
             panel.querySelector(".care-quiz-box").appendChild(msgEl);
             if (App().playSfx) App().playSfx("levelup");
             setTimeout(() => {
-              closeGardenDrawer();
               onSuccess();
-            }, 1200);
+            }, 1150);
           } else {
             setTimeout(() => {
-              startCareQuiz(actionTitle, onSuccess, `❌ Not quite! The answer was: <b>${esc(isAudio ? item.word : item.def)}</b>. Try this new one:`, false);
-            }, 1200);
+              if (!$("gardenPanel").classList.contains("hidden")) {
+                startCareQuiz(
+                  actionTitle,
+                  onSuccess,
+                  `❌ Answer: <b>${esc(isAudio ? item.word : item.def)}</b>. Try this fresh one:`,
+                  false,
+                  null
+                );
+              }
+            }, 1100);
           }
         }
       };
     });
-    scrollDrawerIntoView();
   }
 
-  // ---------------- MEMORY-LINKED WORD FLOWERS & CAT DRAWERS ----------------
+  // ---------------- IN-GARDEN OVERLAYS: FLOWERS, CATS, TOYS & POSTCARD ----------------
   function closeGardenDrawer() {
     activePlotIdx = -1;
     const panel = $("gardenPanel");
     if (panel) panel.classList.add("hidden");
   }
 
+  function openPostcardOverlay() {
+    const panel = $("gardenPanel");
+    if (!panel) return;
+    const w = App().getRandomWord ? App().getRandomWord() : null;
+    if (!w) {
+      if (App().showBulletin) App().showBulletin("💌 Mailbox empty — load vocab.json first!", "alert");
+      return;
+    }
+
+    activePlotIdx = -1;
+    panel.classList.remove("hidden");
+
+    panel.innerHTML = `
+      <div class="gp-bubble-bar">
+        <button class="gp-bubble-btn primary" id="pcPlayWordBtn">🔊 Listen</button>
+        ${w.ex ? `<button class="gp-bubble-btn ico" id="pcPlayExBtn" aria-label="Play sentence">💬</button>` : ""}
+        <button class="gp-bubble-btn" id="pcNextBtn">🎲 Next</button>
+        <span class="gp-bubble-spacer"></span>
+        <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
+      </div>
+      <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+        <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:0.86rem;">💌</span>
+          <strong style="font-size:1.05rem;">${esc(w.word)}</strong>
+          ${w.ipa ? `<span class="ipa-part">${esc(w.ipa)}</span>` : ""}
+          <span class="lvl-pill ${esc(w.level)}">${esc(w.level)}</span>
+        </div>
+        <div style="font-size:0.84rem;font-weight:700;color:var(--ink-2);margin-top:3px;">${esc(w.def)}</div>
+        ${w.para ? `<div class="para-line" style="margin-top:4px;">⇄ ${esc(w.para)}</div>` : ""}
+        ${w.ex ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:5px;line-height:1.38;">${esc(w.ex)}</div>` : ""}
+      </div>
+    `;
+
+    $("gpCloseBtn").onclick = closeGardenDrawer;
+    $("pcPlayWordBtn").onclick = () => App().playAudio && App().playAudio(w.wordAudio, $("pcPlayWordBtn"), w.word);
+    if ($("pcPlayExBtn")) $("pcPlayExBtn").onclick = () => App().playAudio && App().playAudio(w.exAudio, $("pcPlayExBtn"), w.ex);
+    $("pcNextBtn").onclick = openPostcardOverlay;
+
+    if (App().playAudio) App().playAudio(w.wordAudio, $("pcPlayWordBtn"), w.word);
+  }
+
   function openPlotDrawer(idx) {
     const panel = $("gardenPanel");
     if (!panel) return;
-    if (fullscreen) toggleFullscreen(false);
     activePlotIdx = idx;
     panel.classList.remove("hidden");
     const plot = state.plots[idx];
@@ -1443,21 +1489,18 @@
           <button class="plant-opt" data-place-toy="${t.key}" ${!canAfford ? "disabled" : ""}>
             <span class="p-ico">${t.ico}</span>
             <span>${t.name}</span>
-            <span class="p-cost">${owned ? "Place Free" : `${t.cost} ❤️`}</span>
+            <span class="p-cost">${owned ? "Free" : `${t.cost} ❤️`}</span>
           </button>
         `;
       }).join("");
 
       panel.innerHTML = `
         <div class="gp-head">
-          <span class="gp-title">🌱 Meadow Plot #${idx + 1} — Plant or Place Toy</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
+          <span class="gp-title">🌱 Plot #${idx + 1} · Plant Seed or Toy</span>
+          <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
         </div>
-        <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:6px;">
-          Memory-Linked Flowers (prioritises fading &amp; tricky IELTS words!):
-        </div>
-        <div class="plant-shop-grid" style="margin-bottom:9px;">${spHtml}</div>
-        <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:6px;">Cat Toys (permanent · attract cats!):</div>
+        <div class="plant-shop-grid" style="margin-bottom:7px;">${spHtml}</div>
+        <div style="font-size:0.7rem;font-weight:800;color:var(--muted);margin-bottom:4px;">Cat Toys (permanent):</div>
         <div class="plant-shop-grid">${toyHtml}</div>
       `;
 
@@ -1468,7 +1511,6 @@
       panel.querySelectorAll("[data-place-toy]").forEach((btn) => {
         btn.onclick = () => placeToy(idx, btn.dataset.placeToy);
       });
-      scrollDrawerIntoView();
       return;
     }
 
@@ -1484,32 +1526,27 @@
       const needsBoost = plot.stage < 2 || (ret !== null && ret < 80);
 
       panel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">
-            ${sp.ico} ${sp.name}
-            <span class="flower-timer-pill">⏳ ${remStr} left</span>
-            ${ret !== null ? `<span class="mem-pill ${ret < 55 ? "danger" : ret < 75 ? "warn" : ""}" style="margin-left:4px;">🧠 ${ret}%</span>` : ""}
-          </span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
+        <!-- Quick-Action Bubble Row ABOVE Details Card -->
+        <div class="gp-bubble-bar">
+          ${needsBoost
+            ? `<button class="gp-bubble-btn primary" id="waterFlowerBtn">💧 Water</button>`
+            : `<button class="gp-bubble-btn" disabled>🌸 Bloomed</button>`}
+          ${wordObj ? `<button class="gp-bubble-btn ico" id="flAudioBtn" aria-label="Play word">🔊</button>` : ""}
+          ${wordObj && wordObj.ex ? `<button class="gp-bubble-btn ico" id="flExBtn" aria-label="Play sentence">💬</button>` : ""}
+          <button class="gp-bubble-btn ico danger" id="clearPlotBtn" aria-label="Remove flower">🗑️</button>
+          <span class="gp-bubble-spacer"></span>
+          <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
         </div>
-        <div style="background:var(--bg-elev);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div>
-              <strong style="font-size:1.08rem;">${esc(plot.word)}</strong>
-              ${wordObj && wordObj.ipa ? `<span class="ipa-part" style="margin-left:5px;">${esc(wordObj.ipa)}</span>` : ""}
-            </div>
-            ${wordObj ? `<button class="audio-btn primary ico-only" id="flAudioBtn">🔊</button>` : ""}
+        <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+            <span>${sp.ico}</span>
+            <strong style="font-size:1.05rem;">${esc(plot.word)}</strong>
+            ${wordObj && wordObj.ipa ? `<span class="ipa-part">${esc(wordObj.ipa)}</span>` : ""}
+            <span class="flower-timer-pill">⏳ ${remStr}</span>
+            ${ret !== null ? `<span class="mem-pill ${ret < 55 ? "danger" : ret < 75 ? "warn" : ""}">🧠 ${ret}%</span>` : ""}
           </div>
-          <div style="font-size:0.86rem;font-weight:700;color:var(--ink-2);margin-top:3px;">${esc(plot.def)}</div>
+          <div style="font-size:0.84rem;font-weight:700;color:var(--ink-2);">${esc(plot.def)}</div>
           ${wordObj && wordObj.para ? `<div class="para-line" style="margin-top:4px;">⇄ ${esc(wordObj.para)}</div>` : ""}
-        </div>
-        <div class="care-actions-row">
-          ${needsBoost ? `
-            <button class="cat-btn" id="waterFlowerBtn" style="flex:1;">💧 Take Quiz to Water</button>
-          ` : `
-            <button class="cat-btn" disabled style="flex:1;">🌸 Blooming Strong!</button>
-          `}
-          <button class="cat-btn secondary" id="clearPlotBtn" style="max-width:110px;">🗑️ Remove</button>
         </div>
       `;
 
@@ -1517,11 +1554,14 @@
       if ($("flAudioBtn") && wordObj) {
         $("flAudioBtn").onclick = () => App().playAudio(wordObj.wordAudio, $("flAudioBtn"), wordObj.word);
       }
+      if ($("flExBtn") && wordObj) {
+        $("flExBtn").onclick = () => App().playAudio(wordObj.exAudio, $("flExBtn"), wordObj.ex);
+      }
       if (needsBoost && $("waterFlowerBtn")) {
         $("waterFlowerBtn").onclick = () => {
-          startCareQuiz("💧 Water " + esc(plot.word), () => {
+          startCareQuiz("💧 Water " + plot.word, () => {
             waterFlower(idx);
-          });
+          }, "", true, wordObj || null);
         };
       }
       $("clearPlotBtn").onclick = () => {
@@ -1530,21 +1570,20 @@
         saveState();
         closeGardenDrawer();
       };
-      scrollDrawerIntoView();
       return;
     }
 
     if (plot.type === "toy") {
       const toy = TOY_SHOP.find((t) => t.key === plot.key) || TOY_SHOP[0];
       panel.innerHTML = `
-        <div class="gp-head">
-          <span class="gp-title">${toy.ico} ${toy.name}</span>
-          <button class="gp-close" id="gpCloseBtn">✕</button>
+        <div class="gp-bubble-bar">
+          <button class="gp-bubble-btn" id="packToyBtn">📦 Pick Up Toy</button>
+          <span class="gp-bubble-spacer"></span>
+          <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
         </div>
-        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:9px;">
-          Cats love visiting this cozy spot when strolling through the meadow!
-        </p>
-        <button class="cat-btn secondary" id="packToyBtn">📦 Pick Up Toy (Store for Free)</button>
+        <div style="font-size:0.82rem;font-weight:700;color:var(--ink-2);">
+          ${toy.ico} ${toy.name} — Cats love visiting this cozy spot!
+        </div>
       `;
       $("gpCloseBtn").onclick = closeGardenDrawer;
       $("packToyBtn").onclick = () => {
@@ -1552,7 +1591,6 @@
         saveState();
         closeGardenDrawer();
       };
-      scrollDrawerIntoView();
     }
   }
 
@@ -1581,7 +1619,6 @@
       expiresAtMs: now + FLOWER_TTL_MS,
     };
     state.stats.flowersPlanted = (state.stats.flowersPlanted || 0) + 1;
-    trackMissionEvent("flower_care");
     saveState();
     renderResourceBar();
     checkAchievements();
@@ -1595,17 +1632,12 @@
     pl.stage = 2;
     pl.wateredToday = true;
     pl.expiresAtMs = virtualNowMs(state.dayOffset) + FLOWER_TTL_MS;
-    trackMissionEvent("flower_care");
     saveState();
     renderResourceBar();
     checkAchievements();
     if (App().refreshViews) App().refreshViews();
     if (App().playSfx) App().playSfx("water");
-    setTimeout(() => {
-      if (activePlotIdx === idx && !$("gardenPanel").classList.contains("hidden")) {
-        openPlotDrawer(idx);
-      }
-    }, 150);
+    openPlotDrawer(idx);
   }
 
   function placeToy(idx, key) {
@@ -1627,7 +1659,6 @@
   function openPetInspectDrawer(petId) {
     const panel = $("gardenPanel");
     if (!panel) return;
-    if (fullscreen) toggleFullscreen(false);
     activePlotIdx = -1;
     panel.classList.remove("hidden");
 
@@ -1640,17 +1671,26 @@
     const diaryLine = meta.diary[diaryIdx];
 
     panel.innerHTML = `
-      <div class="gp-head">
-        <span class="gp-title">🐱 ${meta.name} <span class="cat-trait-pill">${meta.trait}</span></span>
-        <button class="gp-close" id="gpCloseBtn">✕</button>
+      <!-- Quick-Action Bubble Row ABOVE Cat Card -->
+      <div class="gp-bubble-bar">
+        <button class="gp-bubble-btn primary" id="feedInspectBtn" ${ps.fedToday >= 3 ? "disabled" : ""}>
+          ${ps.fedToday >= 3 ? "✨ Full 3/3" : "🐟 Feed"}
+        </button>
+        <button class="gp-bubble-btn ico" id="petCuddleBtn" aria-label="Chin scratch">💕</button>
+        <button class="gp-bubble-btn ico" id="petHomeBtn" aria-label="Send home to rest">🏠</button>
+        <span class="gp-bubble-spacer"></span>
+        <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
       </div>
       <div class="cat-inspect-row">
         <canvas class="cat-preview-canvas" id="inspectPetCanvas"></canvas>
-        <div style="flex:1;">
-          <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${meta.breed}</div>
-          <div style="font-size:0.8rem;font-weight:800;margin-top:2px;">
-            Today's Care Reps: <span class="feed-pips">${pips}</span>
-            ${ps.fedToday >= 3 ? `<span style="color:var(--accent);margin-left:4px;">✨ Sparkle!</span>` : ""}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:800;font-size:0.9rem;">
+            ${meta.name} <span class="cat-trait-pill">${meta.trait}</span>
+          </div>
+          <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">${meta.breed}</div>
+          <div style="font-size:0.76rem;font-weight:800;margin-top:1px;">
+            Care: <span class="feed-pips">${pips}</span>
+            ${ps.fedToday >= 3 ? `<span style="color:var(--accent);margin-left:3px;">✨</span>` : ""}
           </div>
         </div>
       </div>
@@ -1669,27 +1709,21 @@
         </div>
       </div>
       <div class="cat-diary-box">
-        <div class="cat-diary-title">📖 Cat Tea-Garden Diary</div>
+        <div class="cat-diary-title">📖 Diary</div>
         ${esc(diaryLine)}
-      </div>
-      <div style="display:flex;gap:7px;">
-        <button class="cat-btn" id="feedInspectBtn" ${ps.fedToday >= 3 ? "disabled" : ""}>
-          ${ps.fedToday >= 3 ? "✨ Full & Purring!" : "🐟 Take Quiz to Feed"}
-        </button>
-        <button class="cat-btn secondary" id="petCuddleBtn" style="max-width:110px;">💕 Chin Scratch</button>
       </div>
     `;
 
     if (Art() && Art().drawPetPortrait) Art().drawPetPortrait($("inspectPetCanvas"), petId);
     $("gpCloseBtn").onclick = closeGardenDrawer;
-    
+
     $("feedInspectBtn").onclick = () => {
       startCareQuiz("🐟 Feed " + meta.name, () => {
-         feedPet(petId);
-         openPetInspectDrawer(petId);
+        feedPet(petId);
+        openPetInspectDrawer(petId);
       });
     };
-    
+
     $("petCuddleBtn").onclick = () => {
       ps.fun = Math.min(100, ps.fun + 15);
       if (runtimePets[petId]) runtimePets[petId].boopTimer = 2.5;
@@ -1697,7 +1731,16 @@
       if (App().playSfx) App().playSfx("purr");
       openPetInspectDrawer(petId);
     };
-    scrollDrawerIntoView();
+
+    $("petHomeBtn").onclick = () => {
+      state.activePets = state.activePets.filter((x) => x !== petId);
+      saveState();
+      syncRuntimePets();
+      renderResourceBar();
+      closeGardenDrawer();
+      if (App().playSfx) App().playSfx("tap");
+      if (App().showBulletin) App().showBulletin(`🏠 ${meta.name} curled up indoors for a cosy nap.`, "info");
+    };
   }
 
   function feedPet(petId) {
@@ -1713,13 +1756,12 @@
     if (ps.fedToday === 3) {
       if (App().showBulletin) {
         const meta = PET_CATALOG.find((x) => x.id === petId);
-        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} reached 3× treats & gained a Sparkle Aura!`, "info");
+        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} reached 3× care & gained a Sparkle Aura!`, "info");
       }
       if (App().confetti) App().confetti();
     }
     if (runtimePets[petId]) runtimePets[petId].boopTimer = 2.0;
 
-    trackMissionEvent("cat_host");
     saveState();
     renderResourceBar();
     checkAchievements();
@@ -1800,7 +1842,7 @@
 
     body.innerHTML = `
       <p style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">
-        Collect all 10 British Tea-Garden cats (up to ${cap} roaming; adjustable in Tab 5 Advanced Controls).
+        Collect all 10 British Tea-Garden cats (up to ${cap} roaming; adjustable in Advanced Controls).
       </p>
       <div class="cat-roster-grid">${cards}</div>
     `;
@@ -1833,7 +1875,7 @@
           state.activePets = state.activePets.filter((x) => x !== pid);
         } else {
           if (state.activePets.length >= cap) {
-            if (App().showBulletin) App().showBulletin(`🐾 Max ${cap} cats can roam at once—rest one or raise limit in Tab 5!`, "alert");
+            if (App().showBulletin) App().showBulletin(`🐾 Max ${cap} cats can roam at once—rest one or raise limit in Settings!`, "alert");
             return;
           }
           state.activePets.push(pid);
@@ -1849,9 +1891,11 @@
       b.onclick = () => {
         const pid = b.dataset.lurePet;
         const meta = PET_CATALOG.find((x) => x.id === pid);
+        modal.classList.add("hidden");
         startCareQuiz("🐟 Lure " + (meta ? meta.name : "Cat"), () => {
-           lurePet(pid);
-           openPetHouseModal();
+          lurePet(pid);
+          closeGardenDrawer();
+          if (App().showBulletin) App().showBulletin(`🐱 ${meta ? meta.name : "Kitty"} trotted happily back home!`, "info");
         });
       };
     });
@@ -1859,9 +1903,10 @@
       b.onclick = () => {
         const pid = b.dataset.feedCard;
         const meta = PET_CATALOG.find((x) => x.id === pid);
+        modal.classList.add("hidden");
         startCareQuiz("🐟 Feed " + (meta ? meta.name : "Cat"), () => {
-           feedPet(pid);
-           openPetHouseModal();
+          feedPet(pid);
+          openPetInspectDrawer(pid);
         });
       };
     });
@@ -1880,9 +1925,6 @@
       ? Math.max(10, Math.round(((reviewed - fading.length) / reviewed) * 100))
       : 100;
 
-    if ($("catchupMetaPill")) {
-      $("catchupMetaPill").textContent = `${fading.length} fading · ${tricky.length} tricky`;
-    }
     if ($("catchupBarFill")) {
       $("catchupBarFill").style.width = `${healthPct}%`;
     }
@@ -1920,13 +1962,9 @@
     const p = payload || {};
     if (eventType === "card_review" || eventType === "game_q" || eventType === "care_quiz") {
       bumpMission("word_rescue", 1);
-    } 
-    else if (eventType === "game_finish") {
+    } else if (eventType === "game_finish") {
       if (p.mode === "spell" || p.mode === "sentence") bumpMission("hard_mode", 1);
       if (p.passedBar) bumpMission("game_champ", 1);
-    } 
-    else if (eventType === "flower_care" || eventType === "cat_host") {
-      // Replaced by word_rescue, but retained hook structure for future uses
     }
     saveState();
     renderResourceBar();
@@ -2117,7 +2155,7 @@
     }, 30);
   }
 
-  // ---------------- TAB 3 (CENTER): GAMES, CATCH-UP LAUNCH & MISTAKE DIFF ----------------
+  // ---------------- TAB 3: GAMES, CATCH-UP LAUNCH & MISTAKE DIFF ----------------
   function updateGameBadges() {
     const dg = state.dailyGames || {};
     const setTag = (id, claimed) => {
@@ -2131,12 +2169,16 @@
     setTag("badgeListen", dg.listen);
     setTag("badgeSpell", dg.spell);
     setTag("badgeSentence", dg.sentence);
+    setTag("badgeCatchup", dg.catchup);
   }
 
   function syncGameSkillChipLabels() {
     const row = $("gameLevelRow");
-    if (!row) return;
     const gp = state.gamePrefs;
+    if ($("gameFilterCollapsed") && App().formatCollapsedFilterLabel) {
+      $("gameFilterCollapsed").textContent = App().formatCollapsedFilterLabel(gp.skill, gp.pos, gp.unit);
+    }
+    if (!row) return;
     row.querySelectorAll("[data-glvl]").forEach((btn) => {
       const sk = btn.getAttribute("data-glvl");
       btn.classList.toggle("active", sk === gp.skill);
@@ -2144,12 +2186,12 @@
 
       if (sk === "ALL") {
         const suffix = gp.skill === "ALL" && gp.pos && gp.pos !== "ALL" ? ` · ${gp.pos}` : "";
-        btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▴</i>`;
         btn.classList.toggle("sub-open", Boolean(gameSubOpen && gp.skill === "ALL"));
       } else {
         const base = SKILL_SHORT_LABELS[sk] || sk;
         const suffix = sk === gp.skill && gp.unit !== "ALL" ? ` · ${gp.unit}` : "";
-        btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">▴</i>`;
         btn.classList.toggle("sub-open", Boolean(gameSubOpen && gp.skill === sk));
       }
     });
@@ -2827,7 +2869,7 @@
       ok,
       mode: activeGame.mode,
       combo: activeGame.combo,
-      isCatchup: activeGame.isCatchup
+      isCatchup: activeGame.isCatchup,
     });
 
     const fb = $("qFeedback");
@@ -2879,11 +2921,12 @@
     const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     $("gameModalBar").style.width = "100%";
 
+    const dailyKey = g.isCatchup ? "catchup" : g.mode;
     let heartBonus = 0;
-    const missedDailyBonus = !g.isCatchup && !state.dailyGames[g.mode] && !passedBar;
+    const missedDailyBonus = !state.dailyGames[dailyKey] && !passedBar;
 
-    if (!g.isCatchup && !state.dailyGames[g.mode] && passedBar) {
-      state.dailyGames[g.mode] = true;
+    if (!state.dailyGames[dailyKey] && passedBar) {
+      state.dailyGames[dailyKey] = true;
       heartBonus = 1;
     }
 
@@ -2959,6 +3002,11 @@
 
     if ($("openCatRosterBtn")) $("openCatRosterBtn").onclick = openPetHouseModal;
     if ($("closeCatRosterBtn")) $("closeCatRosterBtn").onclick = () => $("catRosterModal").classList.add("hidden");
+    if ($("catRosterModal")) {
+      $("catRosterModal").addEventListener("click", (e) => {
+        if (e.target === $("catRosterModal")) $("catRosterModal").classList.add("hidden");
+      });
+    }
 
     if ($("weatherToggleBtn")) {
       $("weatherToggleBtn").onclick = () => {
@@ -2995,14 +3043,8 @@
 
     if ($("postcardBtn")) {
       $("postcardBtn").onclick = () => {
-        const w = App().getRandomWord ? App().getRandomWord() : null;
-        if (w) {
-           if (App().playAudio) App().playAudio(w.wordAudio, null, w.word);
-           if (App().showBulletin) App().showBulletin(`💌 Postcard: ${w.word} — ${w.def}`, "info");
-           if (App().playSfx) App().playSfx("tap");
-        } else {
-           if (App().showBulletin) App().showBulletin("💌 Mailbox empty (vocab not loaded!)", "alert");
-        }
+        if (App().playSfx) App().playSfx("tap");
+        openPostcardOverlay();
       };
     }
 

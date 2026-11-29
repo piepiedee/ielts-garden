@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v3.2)
-   Ranked Search Match · Keyboard Viewport Resize · App-Shell Scrolling
+   app.js — IELTS 7.5 Tea Garden Core Engine (v4.0)
+   Bottom Search Pill · Auto-Collapse Filters · Icon Quick-Settings · Ranked Search
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -34,10 +34,10 @@
   ];
 
   const SEARCH_PLACEHOLDERS = {
-    all: "Search all words, 中文, paraphrase…",
-    word: "Search Headwords only…",
-    ex: "Search Example Sentences only…",
-    para: "Search Paraphrases only…",
+    all: "Search…",
+    word: "Word only…",
+    ex: "Sentence only…",
+    para: "Paraphrase…",
   };
 
   const THEME_META_COLORS = {
@@ -45,6 +45,13 @@
     biscuit: "#743d1d",
     oxford: "#1b3660",
     night: "#16202a",
+  };
+
+  const SKIN_ICONS = {
+    sage: "🍵",
+    biscuit: "🫖",
+    oxford: "🎓",
+    night: "🌙",
   };
 
   const SPELLING_TRAP_WORDS = new Set([
@@ -135,11 +142,10 @@
     dict: {
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
-        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope (saved!) & your last 30 searches. A golden dot means scope is narrowed."],
-        ["All ▾ / Skill ▾", "All Skill, POS & per-skill Unit filters stay remembered automatically across refreshes."],
+        ["🔍 / ▴", "Use the bottom Search Pill from any tab! Results rank exact word matches first; tap ▴ for Search Scope & last 30 searches."],
+        ["🎛️ Filters", "Thumb-zone filters remember your Skill, POS & per-skill Unit automatically and collapse into 1 pill as you scroll down."],
         ["⚡ One-Time Search", "Typing searches globally without wiping your filters—tap ✕ or switch tabs to return right back to your saved filters."],
-        ["🧠 / ⇄", "Real-time Ebbinghaus retention % and Band 7.5 Paraphrase pairs."],
-        ["🔊 / 💬", "Hear British neural audio; flip Left/Right thumb position & text sizes inside Tab 5 Advanced Controls."],
+        ["📊 Top-Right", "Tap 📊 for 1-tap icon Quick Settings (speed, night, hand, skin, SFX) or ⚙️ for full Stats & Settings."],
       ],
     },
     practice: {
@@ -147,7 +153,7 @@
       rows: [
         ["👈 / 👉", "Swipe anywhere on the card (Right = ✅ Known, Left = 🔁 Review) to lift Ebbinghaus stability (1d→3d→7d→15d)."],
         ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively produce the Band 7.5 English word!"],
-        ["⚡ / 🎧 / ▶️", "⚡ Auto-Plays audio; 🎧 Blind Mode hides text; ▶️ runs Auto-Shadowing with speaking pauses."],
+        ["⚡ / 🎧 / ▶️", "Bottom thumb bar: ⚡ Auto-Plays audio; 🎧 Blind Mode hides text; ▶️ runs Auto-Shadowing with pauses."],
         ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 compares whichever one you just played!"],
         ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 ❤️)! 5-Min-Mix targets fading (<72%) & tricky words."],
       ],
@@ -155,9 +161,9 @@
     games: {
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ bonus!"],
-        ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
-        ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
+        ["🎮", "All 5 mini-games + Catch-Up award max +1 ❤️ per day when you score 70%+!"],
+        ["🎯", "Daily Missions are the ONLY source of 🌱 Seeds (+2 ❤️ +2 🌱 each, plus +2 ❤️ +1 🌱 Sweep Bonus)!"],
+        ["🎛️ Filters", "Bottom filters stay remembered and collapse cleanly into a single thumb pill while scrolling."],
         ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
       ],
     },
@@ -165,9 +171,9 @@
       title: "ⓘ English Cottage Tea Garden",
       rows: [
         ["⇆", "Drag horizontally across Willow Duck Pond → 9×4 Word Meadow → Sheltered Tea Porch."],
-        ["🌸 / 💬", "Blooming Word Flowers call out words gently (max 3 bubbles) and droop if memory dips—tap to care for them via a quick IELTS quiz!"],
+        ["🌸 / 🐱", "Tap any flower or cat for instant in-garden action bubbles (💧 Water, 🐟 Feed, 🔊, 💬, 🏠 Rest, 🗑️) powered by quick 1-question quizzes!"],
+        ["💌", "Tap 💌 to receive a spoken British IELTS Word Postcard right inside your garden."],
         ["🗓️ Seasons", "Skies, weather & holiday props adapt automatically to clock, season, and calendar holidays."],
-        ["🐱", "Crumpet the Calico leads up to 10 collectible cats. Feed them via quick quizzes!"],
       ],
     },
   };
@@ -179,6 +185,7 @@
   let gardenBridge = null;
 
   let activeTab = "dict";
+  let quickDropOpen = false;
   let dictSubOpen = false;
   let dictPage = 1;
   let spotlightEntry = null;
@@ -327,25 +334,7 @@
     } catch (_) {}
   }
 
-  // ---------------- STANDALONE MODE & KEYBOARD RESIZE FIX ----------------
-  function isStandaloneMode() {
-    return (
-      (global.matchMedia && global.matchMedia("(display-mode: standalone)").matches) ||
-      global.navigator.standalone === true
-    );
-  }
-
-  function syncStickyOffsets() {
-    const standalone = isStandaloneMode();
-    document.documentElement.classList.toggle("is-standalone", standalone);
-    const topBar = document.querySelector(".top-bar");
-    const podBar = $("podcastBar");
-    const topH = standalone && topBar ? `${topBar.offsetHeight}px` : "0px";
-    const podH = podBar && !podBar.classList.contains("hidden") ? `${podBar.offsetHeight}px` : "0px";
-    document.documentElement.style.setProperty("--top-h", topH);
-    document.documentElement.style.setProperty("--pod-h", podH);
-  }
-
+  // ---------------- KEYBOARD VIEWPORT & SCROLL AUTO-COLLAPSE ----------------
   function syncVisualViewport() {
     if (global.visualViewport) {
       const updateVp = () => {
@@ -355,6 +344,45 @@
       global.visualViewport.addEventListener("scroll", updateVp);
       updateVp();
     }
+  }
+
+  function formatCollapsedFilterLabel(skill, pos, unit) {
+    if (skill === "STAR") return "⭐ Starred";
+    if (skill === "AGAIN") return "🔁 Review";
+    if (skill === "LEECH") return "🩹 Tricky";
+    if (skill === "DUE") return "⏰ Due";
+    if (skill === "ALL") return pos && pos !== "ALL" ? `🎛️ ${pos}` : "🎛️ All";
+    const base = SKILL_SHORT_LABELS[skill] || skill;
+    return unit && unit !== "ALL" ? `🎛️ ${base} · ${unit}` : `🎛️ ${base}`;
+  }
+
+  function bindScrollCollapse(scrollId, dockId, collapsedBtnId, subMenuId) {
+    const scroller = $(scrollId);
+    const dock = $(dockId);
+    const pill = $(collapsedBtnId);
+    if (!scroller || !dock || !pill) return;
+
+    let lastY = 0;
+    scroller.addEventListener(
+      "scroll",
+      () => {
+        const y = scroller.scrollTop;
+        const sub = $(subMenuId);
+        const subOpen = sub && !sub.classList.contains("hidden");
+        if (y <= 18) {
+          dock.classList.remove("collapsed");
+        } else if (y > 46 && y > lastY + 8 && !subOpen) {
+          dock.classList.add("collapsed");
+        }
+        lastY = y;
+      },
+      { passive: true }
+    );
+
+    pill.onclick = () => {
+      dock.classList.remove("collapsed");
+      playSfx("tap");
+    };
   }
 
   // ---------------- SAFE AUDIO & OVERNIGHT PWA LIFECYCLE ----------------
@@ -458,14 +486,12 @@
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
-    
-    // Restore remembered filter chips immediately at 0ms (even on Slow 4G!)
+
+    // Restore remembered filter chips immediately at 0ms
     renderDictSubMenu();
     renderPracticeSubMenu();
     renderPodSubMenu();
-    syncStickyOffsets();
-    
-    global.addEventListener("resize", syncStickyOffsets);
+
     bindTopBar();
     bindNavigation();
     bindDictControls();
@@ -473,6 +499,9 @@
     bindPodcastControls();
     bindStatsControls();
     bindInfoModals();
+
+    bindScrollCollapse("dictScroll", "dictFilterDock", "dictFilterCollapsed", "dictSubMenu");
+    bindScrollCollapse("gamesScroll", "gameFilterDock", "gameFilterCollapsed", "gameSubMenu");
 
     const applySpeedRate = () => {
       sharedAudio.playbackRate = appState.prefs.speed || 1.0;
@@ -540,7 +569,18 @@
     });
   }
 
+  function renderQuickDropState() {
+    const drop = $("quickSettingsDrop");
+    const btn = $("topQuickBtn");
+    if (drop) drop.classList.toggle("hidden", !quickDropOpen);
+    if (btn) btn.classList.toggle("active", quickDropOpen || activeTab === "stats");
+  }
+
   function closeAllDropdowns() {
+    if (quickDropOpen) {
+      quickDropOpen = false;
+      renderQuickDropState();
+    }
     if (dictSubOpen) {
       dictSubOpen = false;
       renderDictSubMenu();
@@ -561,6 +601,10 @@
 
   function installDropdownDismiss() {
     document.addEventListener("pointerdown", (e) => {
+      if (quickDropOpen && !e.target.closest("#quickSettingsDrop, #topQuickBtn")) {
+        quickDropOpen = false;
+        renderQuickDropState();
+      }
       if (dictSubOpen && !e.target.closest("#dictSubMenu, #dictFilterRow .chip.has-sub")) {
         dictSubOpen = false;
         renderDictSubMenu();
@@ -573,7 +617,7 @@
         podSubOpen = false;
         renderPodSubMenu();
       }
-      if (searchDropOpen && !e.target.closest(".search-wrap")) {
+      if (searchDropOpen && !e.target.closest("#navSearchPill")) {
         searchDropOpen = false;
         renderSearchDropdownState();
       }
@@ -583,9 +627,10 @@
     });
   }
 
-  function syncFilterChipLabels(rowId, attrName, skill, pos, unit, isOpen) {
+  function syncFilterChipLabels(rowId, attrName, skill, pos, unit, isOpen, arrowChar) {
     const row = $(rowId);
     if (!row) return;
+    const arrow = arrowChar || "▴";
     row.querySelectorAll(`[${attrName}]`).forEach((btn) => {
       const sk = btn.getAttribute(attrName);
       btn.classList.toggle("active", sk === skill);
@@ -593,12 +638,12 @@
 
       if (sk === "ALL") {
         const suffix = skill === "ALL" && pos && pos !== "ALL" ? ` · ${pos}` : "";
-        btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">${arrow}</i>`;
         btn.classList.toggle("sub-open", Boolean(isOpen && skill === "ALL"));
       } else {
         const base = SKILL_SHORT_LABELS[sk] || sk;
         const suffix = sk === skill && unit !== "ALL" ? ` · ${unit}` : "";
-        btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">▾</i>`;
+        btn.innerHTML = `${esc(base + suffix)} <i class="sub-arrow">${arrow}</i>`;
         btn.classList.toggle("sub-open", Boolean(isOpen && skill === sk));
       }
     });
@@ -796,7 +841,7 @@
       .trim();
   }
 
-  // ---------------- THEME, DENSITY, HANDEDNESS, GRANULAR SIZES & SFX ----------------
+  // ---------------- THEME, QUICK-SETTINGS ICONS, DENSITY & SFX ----------------
   function resolveTheme(prefTheme) {
     if (prefTheme === "auto") {
       const hr = new Date().getHours();
@@ -811,6 +856,41 @@
     const input = $("searchInput");
     if (toggle) toggle.classList.toggle("scoped", scope !== "all");
     if (input) input.placeholder = SEARCH_PLACEHOLDERS[scope] || SEARCH_PLACEHOLDERS.all;
+  }
+
+  function syncQuickSettingsIcons() {
+    const p = appState.prefs;
+    const eff = resolveTheme(p.theme);
+    const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
+
+    const spBtn = $("qsSpeedBtn");
+    if (spBtn) {
+      spBtn.textContent = spd < 1 ? "🐢" : "🐇";
+      spBtn.classList.toggle("active", spd < 1);
+    }
+
+    const nBtn = $("qsNightBtn");
+    if (nBtn) {
+      nBtn.textContent = p.theme === "auto" ? "🌗" : eff === "night" ? "🌙" : "☀️";
+      nBtn.classList.toggle("active", eff === "night");
+    }
+
+    const hBtn = $("qsHandBtn");
+    if (hBtn) {
+      hBtn.textContent = p.hand === "left" ? "👈" : "👉";
+      hBtn.classList.toggle("active", p.hand === "left");
+    }
+
+    const skBtn = $("qsSkinBtn");
+    if (skBtn) {
+      skBtn.textContent = SKIN_ICONS[eff] || "🍵";
+    }
+
+    const sfxBtn = $("qsSfxBtn");
+    if (sfxBtn) {
+      sfxBtn.textContent = p.sfx === "off" ? "🔇" : "🔊";
+      sfxBtn.classList.toggle("active", p.sfx !== "off");
+    }
   }
 
   function applyAllPrefs() {
@@ -833,17 +913,8 @@
 
     const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
     sharedAudio.playbackRate = spd;
-    const spdBtn = $("speedToggle");
-    if (spdBtn) {
-      spdBtn.textContent = spd < 1 ? "🐢" : "🐇";
-      spdBtn.classList.toggle("active", spd < 1);
-    }
 
-    const tBtn = $("themeToggle");
-    if (tBtn) {
-      tBtn.textContent = p.theme === "auto" ? "🌗" : effectiveTheme === "night" ? "🌙" : "☀️";
-    }
-
+    syncQuickSettingsIcons();
     syncSegActive("themeSeg", "data-theme", p.theme);
     syncSegActive("densitySeg", "data-density", p.density);
     syncSegActive("fontSeg", "data-font", p.font);
@@ -858,7 +929,6 @@
     syncSegActive("podModeSeg", "data-pmode", f.podMode || "both");
     syncSegActive("podLenSeg", "data-plen", Number(f.podLen) || 0);
     syncSearchScopeUi();
-    syncStickyOffsets();
 
     if (gardenBridge && gardenBridge.syncTheme) {
       gardenBridge.syncTheme();
@@ -1316,8 +1386,8 @@
     }
 
     addKettlePoints(1);
-    if ((!source || source === "card") && gardenBridge && gardenBridge.trackMissionEvent) {
-      gardenBridge.trackMissionEvent("card_review", { wordId, quality, wasDueOrTricky });
+    if ((!source || source === "card" || source === "care_quiz") && gardenBridge && gardenBridge.trackMissionEvent) {
+      gardenBridge.trackMissionEvent(source === "care_quiz" ? "care_quiz" : "card_review", { wordId, quality, wasDueOrTricky });
     }
     if (activeTab === "stats") renderStatsView();
   }
@@ -1365,7 +1435,7 @@
     return nowStarred;
   }
 
-  // ---------------- TAB 1: ONE-TIME GLOBAL SEARCH, REMEMBERED SCOPE & DICTIONARY FILTERS ----------------
+  // ---------------- TAB 1: RANKED GLOBAL SEARCH + COLLAPSIBLE BOTTOM FILTERS ----------------
   function recordSearchHistory(term) {
     const clean = (term || "").trim();
     if (clean.length < 2) return;
@@ -1389,6 +1459,7 @@
       .join("");
     listEl.querySelectorAll("[data-hquery]").forEach((b) => {
       b.onclick = () => {
+        if (activeTab !== "dict") switchTab("dict");
         const s = $("searchInput");
         s.value = b.dataset.hquery;
         $("clearSearchBtn").classList.remove("hidden");
@@ -1406,6 +1477,7 @@
     const drop = $("searchDropdown");
     const toggle = $("searchDropToggle");
     if (drop) drop.classList.toggle("hidden", !searchDropOpen);
+    if (toggle) toggle.classList.toggle("open", searchDropOpen);
     syncSearchScopeUi();
   }
 
@@ -1467,7 +1539,10 @@
   function renderDictSubMenu() {
     const row = $("dictSubMenu");
     const f = appState.filters;
-    syncFilterChipLabels("dictFilterRow", "data-filter", f.dictSkill, f.dictPos, f.dictUnit, dictSubOpen);
+    syncFilterChipLabels("dictFilterRow", "data-filter", f.dictSkill, f.dictPos, f.dictUnit, dictSubOpen, "▴");
+    if ($("dictFilterCollapsed")) {
+      $("dictFilterCollapsed").textContent = formatCollapsedFilterLabel(f.dictSkill, f.dictPos, f.dictUnit);
+    }
     if (!row) return;
 
     if (!dictSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.dictSkill)) {
@@ -1595,7 +1670,7 @@
     renderSpotlight();
     if (rawQ) {
       const sc = appState.prefs.searchScope || "all";
-      const scLbl = sc === "all" ? "all fields" : sc === "word" ? "word only" : sc === "ex" ? "sentence only" : "paraphrase";
+      const scLbl = sc === "all" ? "ranked" : sc === "word" ? "word only" : sc === "ex" ? "sentence only" : "paraphrase";
       $("resultMeta").textContent = `🔍 ${list.length.toLocaleString()} match${list.length === 1 ? "" : "es"} (${scLbl} · one-time search)`;
     } else {
       const subNote = f.dictSkill === "ALL"
@@ -1688,9 +1763,13 @@
     const clearBtn = $("clearSearchBtn");
     let searchTimer = null;
 
-    if ($("searchFocusBtn")) {
-      $("searchFocusBtn").onclick = () => {
-        searchEl.focus();
+    if ($("navSearchBtn")) {
+      $("navSearchBtn").onclick = () => {
+        if (activeTab !== "dict") {
+          switchTab("dict");
+        } else if (searchEl) {
+          searchEl.focus();
+        }
       };
     }
 
@@ -1727,11 +1806,13 @@
 
     if (searchEl) {
       searchEl.addEventListener("focus", () => {
+        if (activeTab !== "dict") switchTab("dict");
         const ds = $("dictScroll");
         if (ds) ds.scrollTo({ top: 0, behavior: "smooth" });
       });
 
       searchEl.addEventListener("input", () => {
+        if (activeTab !== "dict") switchTab("dict");
         const val = searchEl.value.trim();
         clearBtn.classList.toggle("hidden", !val);
         clearTimeout(searchTimer);
@@ -1747,7 +1828,7 @@
           searchHistSaveTimer = setTimeout(() => recordSearchHistory(val), 1100);
         }
       });
-      
+
       searchEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && searchEl.value.trim()) {
           recordSearchHistory(searchEl.value.trim());
@@ -1861,7 +1942,7 @@
   function renderPracticeSubMenu() {
     const row = $("practiceSubMenu");
     const f = appState.filters;
-    syncFilterChipLabels("practiceFilterRow", "data-deck", f.practiceSkill, f.practicePos, f.practiceUnit, practiceSubOpen);
+    syncFilterChipLabels("practiceFilterRow", "data-deck", f.practiceSkill, f.practicePos, f.practiceUnit, practiceSubOpen, "▴");
     if (!row) return;
 
     if (!practiceSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.practiceSkill)) {
@@ -2351,7 +2432,6 @@
           ppBtn.classList.toggle("play", podPlaying);
         }
       }
-      syncStickyOffsets();
     }
 
     if (listEl) {
@@ -2449,7 +2529,7 @@
   function renderPodSubMenu() {
     const row = $("podSubMenu");
     const f = appState.filters;
-    syncFilterChipLabels("podFilterRow", "data-pfilter", f.podSkill, f.podPos, f.podUnit, podSubOpen);
+    syncFilterChipLabels("podFilterRow", "data-pfilter", f.podSkill, f.podPos, f.podUnit, podSubOpen, "▾");
     if (!row) return;
 
     if (!podSubOpen || ["STAR", "AGAIN", "LEECH"].includes(f.podSkill)) {
@@ -2615,7 +2695,7 @@
       appState.historyLog.map((ev) => {
         const d = new Date(ev.ts);
         const timeStr = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        const srcLbl = ev.s === "flower" ? "🌸 Care" : ev.s === "care_quiz" ? "🌸 Care" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
+        const srcLbl = ev.s === "flower" || ev.s === "care_quiz" ? "🌸 Care" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
         return `
           <div class="history-row">
             <div>
@@ -2772,7 +2852,7 @@
 
     $("exportProgressBtn").onclick = async () => {
       const payload = JSON.stringify({
-        v: 3,
+        v: 4,
         app: appState,
         garden: gardenBridge ? gardenBridge.exportState() : null,
       });
@@ -2854,7 +2934,7 @@
     renderStatsView();
   }
 
-  // ---------------- NAVIGATION, TOP BAR & INFO MODALS ----------------
+  // ---------------- NAVIGATION, TOP BAR & QUICK SETTINGS ----------------
   function switchTab(tabName) {
     if (activeTab === "dict" && tabName !== "dict") {
       clearTempSearch();
@@ -2873,12 +2953,15 @@
     const target = $(`view-${tabName}`);
     if (target) target.classList.add("active");
 
-    // Scroll inner scroll panes to top instead of the frozen global body!
-    document.querySelectorAll('.tab-scroll-body').forEach(el => el.scrollTo(0, 0));
+    document.querySelectorAll(".tab-scroll-body, .stats-tab").forEach((el) => el.scrollTo(0, 0));
+    if ($("dictFilterDock")) $("dictFilterDock").classList.remove("collapsed");
+    if ($("gameFilterDock")) $("gameFilterDock").classList.remove("collapsed");
 
     $("bottomNav").querySelectorAll(".nav-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.tab === tabName);
     });
+    if ($("navSearchPill")) $("navSearchPill").classList.toggle("active", tabName === "dict");
+    renderQuickDropState();
 
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
@@ -2891,31 +2974,80 @@
   function bindNavigation() {
     $("bottomNav").querySelectorAll(".nav-btn").forEach((btn) => {
       btn.onclick = () => {
-        if (btn.dataset.tab === "dict" && activeTab === "dict" && $("searchInput")) {
-          $("searchInput").focus();
-          return;
-        }
         switchTab(btn.dataset.tab);
       };
     });
   }
 
   function bindTopBar() {
-    $("speedToggle").onclick = () => {
-      appState.prefs.speed = appState.prefs.speed === 1.0 ? 0.8 : 1.0;
-      saveAppState();
-      applyAllPrefs();
-      playSfx("tap");
-    };
+    if ($("topQuickBtn")) {
+      $("topQuickBtn").onclick = (e) => {
+        e.stopPropagation();
+        quickDropOpen = !quickDropOpen;
+        syncQuickSettingsIcons();
+        renderQuickDropState();
+        playSfx("tap");
+      };
+    }
 
-    $("themeToggle").onclick = () => {
-      const order = ["auto", "sage", "night"];
-      const idx = order.indexOf(appState.prefs.theme);
-      appState.prefs.theme = order[(idx + 1) % order.length];
-      saveAppState();
-      applyAllPrefs();
-      playSfx("tap");
-    };
+    if ($("qsSpeedBtn")) {
+      $("qsSpeedBtn").onclick = () => {
+        appState.prefs.speed = appState.prefs.speed === 1.0 ? 0.8 : 1.0;
+        saveAppState();
+        applyAllPrefs();
+        playSfx("tap");
+      };
+    }
+
+    if ($("qsNightBtn")) {
+      $("qsNightBtn").onclick = () => {
+        const cur = appState.prefs.theme;
+        if (cur === "auto") appState.prefs.theme = "sage";
+        else if (cur === "night") appState.prefs.theme = "auto";
+        else appState.prefs.theme = "night";
+        saveAppState();
+        applyAllPrefs();
+        playSfx("tap");
+      };
+    }
+
+    if ($("qsHandBtn")) {
+      $("qsHandBtn").onclick = () => {
+        appState.prefs.hand = appState.prefs.hand === "left" ? "right" : "left";
+        saveAppState();
+        applyAllPrefs();
+        playSfx("tap");
+      };
+    }
+
+    if ($("qsSkinBtn")) {
+      $("qsSkinBtn").onclick = () => {
+        const skins = ["sage", "biscuit", "oxford", "night"];
+        const eff = resolveTheme(appState.prefs.theme);
+        const idx = skins.indexOf(eff);
+        appState.prefs.theme = skins[(idx + 1) % skins.length];
+        saveAppState();
+        applyAllPrefs();
+        playSfx("tap");
+      };
+    }
+
+    if ($("qsSfxBtn")) {
+      $("qsSfxBtn").onclick = () => {
+        appState.prefs.sfx = appState.prefs.sfx === "off" ? "on" : "off";
+        saveAppState();
+        applyAllPrefs();
+        playSfx("tap");
+      };
+    }
+
+    if ($("qsStatsBtn")) {
+      $("qsStatsBtn").onclick = () => {
+        quickDropOpen = false;
+        renderQuickDropState();
+        switchTab("stats");
+      };
+    }
 
     $("bulletinBar").onclick = () => {
       clearTimeout(bulletinTimer);
@@ -2972,9 +3104,10 @@
     getTrickyWords,
     buildWordVariants,
     isSpellingTrap,
+    formatCollapsedFilterLabel,
     getRandomWord: () => {
-      const pool = vocab.filter(w => w.wordAudio);
-      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      const pool = vocab.filter((w) => w.wordAudio);
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : (vocab.length ? vocab[Math.floor(Math.random() * vocab.length)] : null);
     },
     getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
     getThemeMode: () => appState.prefs.theme || "auto",

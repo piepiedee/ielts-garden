@@ -10,11 +10,11 @@
   <title>IELTS 7.5 Tea Garden · UK 🇬🇧</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23174f3b'/%3E%3Cstop offset='100%25' stop-color='%23247154'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='5' y='5' width='54' height='54' rx='11' fill='none' stroke='%23f3d37a' stroke-width='2' opacity='0.82'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Georgia,serif' font-weight='bold' font-size='23' fill='%23fff6db'%3E7.5%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./app.css?v=3.1" />
+  <link rel="stylesheet" href="./app.css?v=4.0" />
 </head>
 <body>
   <div class="app">
-    <!-- Frozen Global Top Bar -->
+    <!-- Frozen Global Top Bar (Podcast + Rightmost Quick-Settings / Stats!) -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">7.5</span>
@@ -26,8 +26,18 @@
 
       <div class="top-actions">
         <button class="icon-circle-btn" id="topPodcastBtn" aria-label="Podcast Player">📻</button>
-        <button class="icon-circle-btn" id="speedToggle" aria-label="Playback Speed">🐇</button>
-        <button class="icon-circle-btn" id="themeToggle" aria-label="Day / Night / Auto">🌗</button>
+        <button class="icon-circle-btn" id="topQuickBtn" aria-label="Quick Settings & Progress">📊</button>
+      </div>
+
+      <!-- Icon-Only Quick-Settings Dropdown (Zero Text Labels!) -->
+      <div class="quick-settings-drop hidden" id="quickSettingsDrop">
+        <button class="qs-ico-btn" id="qsSpeedBtn" aria-label="Playback Speed" title="Speed 1.0x / 0.8x">🐇</button>
+        <button class="qs-ico-btn" id="qsNightBtn" aria-label="Day / Night / Auto" title="Auto / Day / Night">🌗</button>
+        <button class="qs-ico-btn" id="qsHandBtn" aria-label="Right / Left Hand" title="Right / Left Hand">👉</button>
+        <button class="qs-ico-btn" id="qsSkinBtn" aria-label="Design Skin" title="Switch Theme Skin">🍵</button>
+        <button class="qs-ico-btn" id="qsSfxBtn" aria-label="Sound Effects" title="SFX On / Off">🔊</button>
+        <span class="qs-divider"></span>
+        <button class="qs-ico-btn accent" id="qsStatsBtn" aria-label="Full Stats & Settings" title="Stats & Settings">⚙️</button>
       </div>
     </header>
 
@@ -49,30 +59,11 @@
       </div>
     </div>
 
-    <!-- App-Shell Main Stage (Zero Scroll Flicker!) -->
+    <!-- App-Shell Main Stage (Full-Screen Smooth Scroll Behind Transparent Pills!) -->
     <main class="content" id="mainScroll">
       <!-- ==================== TAB 1: SEARCH & DICTIONARY ==================== -->
       <section class="tab-view active" id="view-dict">
-        <!-- Frozen Filter Bar (Uniform Across Tabs 1, 2 & 3) -->
-        <div class="tab-fixed-head">
-          <div class="tab-head-bar">
-            <div class="chip-row" id="dictFilterRow">
-              <button class="chip active has-sub" data-filter="ALL">All <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="Listening">Listen <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="Reading">Read <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="Writing">Write <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-filter="Speaking">Speak <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-filter="STAR" aria-label="Starred">⭐</button>
-              <button class="chip icon-chip" data-filter="AGAIN" aria-label="Review Again">🔁</button>
-              <button class="chip icon-chip" data-filter="LEECH" aria-label="Tricky Words">🩹</button>
-            </div>
-            <button class="info-dot-btn" data-info="dict" aria-label="Dictionary Guide">ⓘ</button>
-          </div>
-          <div class="unit-strip hidden" id="dictSubMenu"></div>
-        </div>
-
-        <!-- Dedicated Scrollable Word List -->
-        <div class="tab-scroll-body dict-scroll-body" id="dictScroll">
+        <div class="tab-scroll-body full-bleed-scroll" id="dictScroll">
           <div class="spotlight-card hidden" id="spotlightCard">
             <div class="spot-top">
               <div class="spot-badges">
@@ -104,75 +95,29 @@
           <button class="load-more-btn hidden" id="loadMoreBtn">Load more…</button>
         </div>
 
-        <!-- Frozen Bottom Search Dock (Right Above Tab Footer!) -->
-        <div class="search-dock">
-          <div class="search-wrap">
-            <button class="search-ico-btn" id="searchFocusBtn" aria-label="Focus search and open keyboard">
-              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                <circle cx="11" cy="11" r="7"></circle>
-                <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-              </svg>
-            </button>
-            <input
-              type="search"
-              id="searchInput"
-              placeholder="Search all words, 中文, paraphrase…"
-              autocomplete="off"
-              autocorrect="off"
-              spellcheck="false"
-            />
-            <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search">✕</button>
-            <button class="search-drop-btn" id="searchDropToggle" aria-label="Search options & history">▴</button>
-
-            <!-- Upward-Opening Search Scope + Last-30 History Dropdown -->
-            <div class="search-dropdown hidden" id="searchDropdown">
-              <div class="sd-section-label">Search Scope</div>
-              <div class="seg-group full-seg" id="searchScopeRow">
-                <button class="seg-btn active" data-scope="all">All</button>
-                <button class="seg-btn" data-scope="word">Word</button>
-                <button class="seg-btn" data-scope="ex">Sentence</button>
-                <button class="seg-btn" data-scope="para">Paraphrase</button>
-              </div>
-              <div class="sd-hist-head">
-                <span>Recent Searches (up to 30)</span>
-                <button class="hist-clear-btn" id="clearSearchHistBtn">Clear</button>
-              </div>
-              <div class="search-hist-list" id="searchHistoryList"></div>
+        <!-- Floating Bottom Thumb-Zone Filter Bar (Auto-Collapses on Scroll Down!) -->
+        <div class="bottom-filter-dock" id="dictFilterDock">
+          <div class="unit-strip upward hidden" id="dictSubMenu"></div>
+          <div class="filter-bar-expanded">
+            <div class="chip-row" id="dictFilterRow">
+              <button class="chip active has-sub" data-filter="ALL">All <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-filter="Listening">Listen <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-filter="Reading">Read <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-filter="Writing">Write <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-filter="Speaking">Speak <i class="sub-arrow">▴</i></button>
+              <button class="chip icon-chip" data-filter="STAR" aria-label="Starred">⭐</button>
+              <button class="chip icon-chip" data-filter="AGAIN" aria-label="Review Again">🔁</button>
+              <button class="chip icon-chip" data-filter="LEECH" aria-label="Tricky Words">🩹</button>
             </div>
+            <button class="info-dot-btn" data-info="dict" aria-label="Dictionary Guide">ⓘ</button>
           </div>
+          <button class="filter-collapsed-pill" id="dictFilterCollapsed" aria-label="Expand dictionary filters">🎛️ All</button>
         </div>
       </section>
 
       <!-- ==================== TAB 2: READ ALOUD & SHADOWING ==================== -->
       <section class="tab-view" id="view-practice">
-        <div class="tab-fixed-head practice-head">
-          <div class="tab-head-bar">
-            <div class="chip-row" id="practiceFilterRow">
-              <button class="chip active has-sub" data-deck="ALL">All <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="Listening">Listen <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="Reading">Read <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="Writing">Write <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-deck="Speaking">Speak <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-deck="AGAIN" aria-label="Review Again">🔁</button>
-              <button class="chip icon-chip" data-deck="LEECH" aria-label="Tricky Words">🩹</button>
-              <button class="chip icon-chip" data-deck="STAR" aria-label="Starred">⭐</button>
-            </div>
-            <button class="info-dot-btn" data-info="practice" aria-label="Practice Guide">ⓘ</button>
-          </div>
-
-          <div class="unit-strip hidden" id="practiceSubMenu"></div>
-
-          <div class="practice-tools icon-bar">
-            <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Play Audio">⚡</button>
-            <button class="tool-ico-btn" id="blindToggle" aria-label="Blind Listening Mode">🎧</button>
-            <button class="tool-ico-btn" id="recallFlipToggle" aria-label="Recall Flip (Meaning to Word)">🔄</button>
-            <button class="tool-ico-btn" id="shuffleBtn" aria-label="Shuffle Deck">🔀</button>
-            <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Shadowing">▶️</button>
-            <span class="deck-counter-inline" id="deckCounter">0/0</span>
-          </div>
-        </div>
-
-        <div class="tab-scroll-body" id="practiceScroll">
+        <div class="tab-scroll-body practice-scroll-body" id="practiceScroll">
           <div class="daily-strip compact">
             <div class="daily-strip-top">
               <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
@@ -256,28 +201,37 @@
             <span class="qm-go">▶</span>
           </button>
         </div>
+
+        <!-- Bottom Thumb-Zone Tools & Filters (Right Above Tab Bar!) -->
+        <div class="bottom-filter-dock practice-bottom-dock" id="practiceFilterDock">
+          <div class="unit-strip upward hidden" id="practiceSubMenu"></div>
+          <div class="practice-tools icon-bar glass-bar">
+            <button class="tool-ico-btn" id="autoPlayToggle" aria-label="Auto-Play Audio">⚡</button>
+            <button class="tool-ico-btn" id="blindToggle" aria-label="Blind Listening Mode">🎧</button>
+            <button class="tool-ico-btn" id="recallFlipToggle" aria-label="Recall Flip (Meaning to Word)">🔄</button>
+            <button class="tool-ico-btn" id="shuffleBtn" aria-label="Shuffle Deck">🔀</button>
+            <button class="tool-ico-btn shadow-pill" id="autoShadowBtn" aria-label="Auto-Shadowing">▶️</button>
+            <span class="deck-counter-inline" id="deckCounter">0/0</span>
+            <button class="info-dot-btn" data-info="practice" aria-label="Practice Guide">ⓘ</button>
+          </div>
+          <div class="filter-bar-expanded">
+            <div class="chip-row" id="practiceFilterRow">
+              <button class="chip active has-sub" data-deck="ALL">All <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-deck="Listening">Listen <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-deck="Reading">Read <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-deck="Writing">Write <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-deck="Speaking">Speak <i class="sub-arrow">▴</i></button>
+              <button class="chip icon-chip" data-deck="AGAIN" aria-label="Review Again">🔁</button>
+              <button class="chip icon-chip" data-deck="LEECH" aria-label="Tricky Words">🩹</button>
+              <button class="chip icon-chip" data-deck="STAR" aria-label="Starred">⭐</button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- ==================== TAB 3 (CENTER): GAMES, CATCH-UP, MISSIONS & BADGES ==================== -->
+      <!-- ==================== TAB 3: GAMES, CATCH-UP, MISSIONS & BADGES ==================== -->
       <section class="tab-view" id="view-games">
-        <div class="tab-fixed-head">
-          <div class="tab-head-bar">
-            <div class="chip-row" id="gameLevelRow">
-              <button class="chip active has-sub" data-glvl="ALL">All <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="Listening">Listen <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="Reading">Read <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="Writing">Write <i class="sub-arrow">▾</i></button>
-              <button class="chip has-sub" data-glvl="Speaking">Speak <i class="sub-arrow">▾</i></button>
-              <button class="chip icon-chip" data-glvl="STAR" aria-label="Starred">⭐</button>
-              <button class="chip icon-chip" data-glvl="DUE" aria-label="Due / Fading">⏰</button>
-              <button class="chip icon-chip" data-glvl="LEECH" aria-label="Tricky Words">🩹</button>
-            </div>
-            <button class="info-dot-btn" data-info="games" aria-label="Games Guide">ⓘ</button>
-          </div>
-          <div class="unit-strip hidden" id="gameSubMenu"></div>
-        </div>
-
-        <div class="tab-scroll-body" id="gamesScroll">
+        <div class="tab-scroll-body full-bleed-scroll" id="gamesScroll">
           <!-- IELTS Mini-Games (Max +1 ❤️ per game per day at 70%+) -->
           <div class="game-grid">
             <button class="game-tile" id="launchClozeBtn">
@@ -380,9 +334,28 @@
             <div id="achieveBody"></div>
           </div>
         </div>
+
+        <!-- Floating Bottom Thumb-Zone Filter Bar (Auto-Collapses on Scroll Down!) -->
+        <div class="bottom-filter-dock" id="gameFilterDock">
+          <div class="unit-strip upward hidden" id="gameSubMenu"></div>
+          <div class="filter-bar-expanded">
+            <div class="chip-row" id="gameLevelRow">
+              <button class="chip active has-sub" data-glvl="ALL">All <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-glvl="Listening">Listen <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-glvl="Reading">Read <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-glvl="Writing">Write <i class="sub-arrow">▴</i></button>
+              <button class="chip has-sub" data-glvl="Speaking">Speak <i class="sub-arrow">▴</i></button>
+              <button class="chip icon-chip" data-glvl="STAR" aria-label="Starred">⭐</button>
+              <button class="chip icon-chip" data-glvl="DUE" aria-label="Due / Fading">⏰</button>
+              <button class="chip icon-chip" data-glvl="LEECH" aria-label="Tricky Words">🩹</button>
+            </div>
+            <button class="info-dot-btn" data-info="games" aria-label="Games Guide">ⓘ</button>
+          </div>
+          <button class="filter-collapsed-pill" id="gameFilterCollapsed" aria-label="Expand game filters">🎛️ All</button>
+        </div>
       </section>
 
-      <!-- ==================== TAB 4: ENGLISH COTTAGE TEA GARDEN (ULTRA-CLEAN 2-PILL HUD!) ==================== -->
+      <!-- ==================== TAB 4: ENGLISH COTTAGE TEA GARDEN (IN-GARDEN OVERLAY!) ==================== -->
       <section class="tab-view garden-tab" id="view-garden">
         <div class="garden-card full-garden" id="gardenCardWrap">
           <div class="garden-top-bar">
@@ -405,19 +378,20 @@
             </div>
           </div>
 
-          <!-- 2x Crisp Pixel Panorama (640x260 logical -> 1280x520 physical) -->
+          <!-- 2x Crisp Pixel Panorama + In-Garden Action Bubble & Details Overlay -->
           <div class="garden-viewport" id="gardenViewport">
             <canvas id="gardenCanvas" width="1280" height="520"></canvas>
             <span class="weather-float-pill" id="gardenWeatherPill">☀️ Tea-Time Sunshine</span>
             <span class="pan-hint-pill" id="panHintPill">⇆ drag to stroll</span>
             <button class="exit-fs-btn hidden" id="exitFullscreenBtn" aria-label="Exit Fullscreen">✕</button>
-          </div>
 
-          <div class="garden-panel hidden" id="gardenPanel"></div>
+            <!-- In-Garden Floating Action Bubble & Details Sheet (Stays Inside Garden!) -->
+            <div class="garden-panel hidden" id="gardenPanel"></div>
+          </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 5: PROGRESS & SETTINGS ==================== -->
+      <!-- ==================== TAB 5 (OPENED FROM HEADER 📊/⚙️): PROGRESS & SETTINGS ==================== -->
       <section class="tab-view stats-tab" id="view-stats">
         <div class="stats-hero">
           <div class="hero-metric">
@@ -535,7 +509,7 @@
           </div>
           <div class="adv-drawer hidden" id="advControlsDrawer">
             <div class="display-row">
-              <span class="disp-lbl">🤚 Dictionary Audio Side</span>
+              <span class="disp-lbl">🤚 Handedness (Search &amp; Filters)</span>
               <div class="seg-group" id="handSeg">
                 <button class="seg-btn active" data-hand="right">Right</button>
                 <button class="seg-btn" data-hand="left">Left</button>
@@ -645,14 +619,8 @@
       </section>
     </main>
 
-    <!-- 5-Tab Transparent Floating Bottom Navigation (Games Centered!) -->
+    <!-- Transparent Floating 4-Item Bottom Nav: [Read] [Game] [Garden] + Joined [Search Pill] (Mirrors Left/Right Hand!) -->
     <nav class="bottom-nav" id="bottomNav">
-      <button class="nav-btn active" data-tab="dict" aria-label="Dictionary">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-        </svg>
-      </button>
       <button class="nav-btn" data-tab="practice" aria-label="Read Aloud">
         <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -675,11 +643,42 @@
           <path d="M12 12c4.5 0 7-2.5 7-7-4.5 0-7 2.5-7 7z"></path>
         </svg>
       </button>
-      <button class="nav-btn" data-tab="stats" aria-label="Progress & Settings">
-        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"></path>
-        </svg>
-      </button>
+
+      <!-- Joined Search-Tab + Search Bar Pill (Rightmost in Right-Hand, Leftmost in Left-Hand!) -->
+      <div class="nav-search-pill active" id="navSearchPill">
+        <button class="nav-search-go" id="navSearchBtn" data-tab="dict" aria-label="Dictionary Search">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+          </svg>
+        </button>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Search…"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search">✕</button>
+        <button class="search-drop-btn" id="searchDropToggle" aria-label="Search scope & history">▴</button>
+
+        <!-- Upward-Opening Search Scope + Last-30 History Dropdown -->
+        <div class="search-dropdown hidden" id="searchDropdown">
+          <div class="sd-section-label">Search Scope</div>
+          <div class="seg-group full-seg" id="searchScopeRow">
+            <button class="seg-btn active" data-scope="all">All</button>
+            <button class="seg-btn" data-scope="word">Word</button>
+            <button class="seg-btn" data-scope="ex">Sentence</button>
+            <button class="seg-btn" data-scope="para">Paraphrase</button>
+          </div>
+          <div class="sd-hist-head">
+            <span>Recent Searches (up to 30)</span>
+            <button class="hist-clear-btn" id="clearSearchHistBtn">Clear</button>
+          </div>
+          <div class="search-hist-list" id="searchHistoryList"></div>
+        </div>
+      </div>
     </nav>
   </div>
 
@@ -733,7 +732,7 @@
     </div>
   </div>
 
-  <!-- Active Mini-Game Play Sheet (Returns to Center Games Tab on Close!) -->
+  <!-- Active Mini-Game Play Sheet -->
   <div class="game-modal hidden" id="gameModal">
     <div class="game-sheet">
       <div class="gs-top">
@@ -775,8 +774,8 @@
 
   <div class="confetti-layer" id="confettiLayer"></div>
 
-  <script src="./garden_art.js?v=3.1"></script>
-  <script src="./app.js?v=3.1"></script>
-  <script src="./garden.js?v=3.1"></script>
+  <script src="./garden_art.js?v=4.0"></script>
+  <script src="./app.js?v=4.0"></script>
+  <script src="./garden.js?v=4.0"></script>
 </body>
 </html>
