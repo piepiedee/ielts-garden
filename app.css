@@ -806,7 +806,7 @@ html[data-hand="left"] .spot-actions { justify-content: flex-start; }
   display: flex;
   flex-direction: column;
   box-shadow: 0 6px 18px rgba(34, 28, 18, 0.09);
-  touch-action: pan-y;
+  touch-action: none;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
 }
 .study-card.dragging { transition: none; }
