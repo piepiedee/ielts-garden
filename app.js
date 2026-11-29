@@ -2,6 +2,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
    app.js — IELTS 7.5 Tea Garden Core Engine (v2.3)
    5-Tab Hub · Zero-Leak Audio · Overnight PWA Sync · Smart UK/US Search
 =======
@@ -15,6 +16,10 @@
    app.js — IELTS 7.5 Tea Garden Core Engine
    Ebbinghaus Curve, Smart Sentence/Word Compare, Echo-Studio & Broadcast
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2.2)
+   5-Tab Hub, Temp Global Search + 30-History, Podcast Play/Pause & Study Log
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -46,6 +51,7 @@
     { key: "TRAP", label: "⚠️ Spelling Traps" },
   ];
 
+<<<<<<< HEAD
   const SEARCH_PLACEHOLDERS = {
     all: "Search all words, 中文, paraphrase…",
     word: "Search Headwords only…",
@@ -55,6 +61,8 @@
 
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   const THEME_META_COLORS = {
     sage: "#1a5840",
     biscuit: "#743d1d",
@@ -81,7 +89,11 @@
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
 <<<<<<< HEAD
+<<<<<<< HEAD
         ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches. A golden dot means scope is narrowed."],
+=======
+        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches."],
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
         ["All ▾ / Skill ▾", "Tap All ▾ to filter by Noun, Verb, Adj, Chunk, or Spelling Traps; tap a Skill chip for its Units (saved automatically!)."],
         ["⚡ Temp Search", "Typing searches across all words temporarily without wiping your filters—tap ✕ or switch tabs to restore them."],
         ["🧠 / ⇄", "Real-time Ebbinghaus retention % and Band 7.5 Paraphrase pairs."],
@@ -106,11 +118,16 @@
       ],
     },
 <<<<<<< HEAD
+<<<<<<< HEAD
     games: {
 <<<<<<< HEAD
+=======
+
+	games: {
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ + 🐟 bonus!"],
+        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading."],
         ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
         ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
         ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
@@ -124,8 +141,13 @@
 >>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
       ],
     },
+<<<<<<< HEAD
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+
+	
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     garden: {
       title: "ⓘ English Cottage Tea Garden",
       rows: [
@@ -163,7 +185,6 @@
   const audioPreloadCache = new Map();
   let currentPlayingBtn = null;
   let audioPlayToken = 0;
-  let activeAudioCancel = null;
 
   // Smart Echo-Studio target memory (word vs sentence)
   let lastEchoTargetId = null;
@@ -172,7 +193,6 @@
 
   let shadowRunning = false;
   let shadowTimer = null;
-  let shadowToken = 0;
 
   let mediaRecorder = null;
   let recStream = null;
@@ -190,7 +210,6 @@
   let podIdx = 0;
   let podPlaying = false;
   let podTimer = null;
-  let podToken = 0;
 
   let audioCtx = null;
   let bulletinDismissed = false;
@@ -198,10 +217,13 @@
 <<<<<<< HEAD
   let lastUrgentMsg = "";
   let searchHistSaveTimer = null;
+<<<<<<< HEAD
   let lastVisibleDayKey = "";
   let lastAppliedTheme = "";
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
 
   function $(id) {
     return document.getElementById(id);
@@ -286,10 +308,14 @@
     document.documentElement.style.setProperty("--pod-h", podH);
   }
 
+<<<<<<< HEAD
   // ---------------- SAFE AUDIO & OVERNIGHT PWA LIFECYCLE ----------------
 =======
   // ---------------- SAFE AUDIO LIFECYCLE (RECORDING-SAFE!) ----------------
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+  // ---------------- SAFE AUDIO LIFECYCLE ----------------
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   function isRecordingNow() {
     return Boolean(mediaRecorder && mediaRecorder.state === "recording");
   }
@@ -305,37 +331,12 @@
     }
   }
 
-  function installLifecycleGuards() {
-    lastVisibleDayKey = todayKey();
-    lastAppliedTheme = resolveTheme(appState.prefs.theme);
-
+  function installAudioLifecycleGuards() {
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible") return;
-
-      if (!isRecordingNow() && audioCtx && audioCtx.state !== "running") {
-        audioCtx.resume().catch(() => {});
-      }
-
-      if (gardenBridge && gardenBridge.syncDailyLifecycle) {
-        gardenBridge.syncDailyLifecycle();
-      }
-
-      const curDay = todayKey();
-      const curTheme = resolveTheme(appState.prefs.theme);
-      const dayChanged = curDay !== lastVisibleDayKey;
-      const themeChanged = curTheme !== lastAppliedTheme;
-
-      if (themeChanged) {
-        applyAllPrefs();
-      }
-      if (dayChanged) {
-        lastVisibleDayKey = curDay;
-        lastUrgentMsg = "";
-        refreshViews();
-        if (gardenBridge && gardenBridge.refreshGamesHub) {
-          gardenBridge.refreshGamesHub();
+      if (document.visibilityState === "visible" && !isRecordingNow()) {
+        if (audioCtx && audioCtx.state !== "running") {
+          audioCtx.resume().catch(() => {});
         }
-        announceUrgentNews();
       }
     });
   }
@@ -385,7 +386,7 @@
       navigator.storage.persist().catch(() => {});
     }
 
-    installLifecycleGuards();
+    installAudioLifecycleGuards();
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
@@ -397,11 +398,11 @@
     bindStatsControls();
     bindInfoModals();
 
-    const applySpeedRate = () => {
+    sharedAudio.addEventListener("loadedmetadata", () => {
       sharedAudio.playbackRate = appState.prefs.speed || 1.0;
-    };
-    sharedAudio.addEventListener("loadedmetadata", applySpeedRate);
-    sharedAudio.addEventListener("playing", applySpeedRate);
+    });
+    sharedAudio.addEventListener("ended", clearPlayingBtn);
+    sharedAudio.addEventListener("error", clearPlayingBtn);
 
     await loadVocabData();
     rebuildPracticeDeck(true);
@@ -412,9 +413,6 @@
     renderStatsView();
 <<<<<<< HEAD
     renderSearchHistory();
-    if (gardenBridge && gardenBridge.refreshGamesHub) {
-      gardenBridge.refreshGamesHub();
-    }
     announceUrgentNews();
 =======
     refreshBroadcast(true);
@@ -513,6 +511,7 @@
 
 <<<<<<< HEAD
   // ---------------- WORD ANATOMY & IRREGULAR/VARIATION HIGHLIGHTER ----------------
+<<<<<<< HEAD
   function isSpellingTrap(word) {
     return SPELLING_TRAP_WORDS.has(String(word || "").trim().toLowerCase());
   }
@@ -520,6 +519,8 @@
 =======
   // ---------------- WORD ANATOMY & HIGHLIGHTING ----------------
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   function getWordAnatomy(entry) {
     const raw = (entry.word || "").trim();
     const low = raw.toLowerCase();
@@ -619,7 +620,7 @@
 <<<<<<< HEAD
   function matchesPosFilter(entry, posKey) {
     if (!posKey || posKey === "ALL") return true;
-    if (posKey === "TRAP") return isSpellingTrap(entry.word);
+    if (posKey === "TRAP") return SPELLING_TRAP_WORDS.has((entry.word || "").toLowerCase());
     return (entry.pos || "").toLowerCase().startsWith(posKey.replace(".", ""));
   }
 
@@ -628,9 +629,9 @@
   function normalizeSearch(s) {
     return (s || "")
       .toLowerCase()
-      .replace(/iz(e|ed|es|ing|ation)/g, "is$1")
-      .replace(/yz(e|ed|es|ing)/g, "ys$1")
-      .replace(/our(s|ed|ing|able|hood)?\b/g, "or$1")
+      .replace(/ize\b/g, "ise")
+      .replace(/ization\b/g, "isation")
+      .replace(/our\b/g, "or")
       .replace(/['’\-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -645,19 +646,14 @@
     return prefTheme || "sage";
   }
 
-  function syncSearchScopeUi() {
-    const scope = appState.prefs.searchScope || "all";
-    const toggle = $("searchDropToggle");
-    const input = $("searchInput");
-    if (toggle) toggle.classList.toggle("scoped", scope !== "all");
-    if (input) input.placeholder = SEARCH_PLACEHOLDERS[scope] || SEARCH_PLACEHOLDERS.all;
-  }
-
   function applyAllPrefs() {
     const p = appState.prefs;
     const effectiveTheme = resolveTheme(p.theme);
 <<<<<<< HEAD
+<<<<<<< HEAD
     lastAppliedTheme = effectiveTheme;
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     const root = document.documentElement;
     root.setAttribute("data-theme", effectiveTheme);
     root.setAttribute("data-density", p.density || "compact");
@@ -678,7 +674,6 @@
     if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[effectiveTheme] || "#1a5840");
 
     const spd = Number(p.speed) === 0.8 ? 0.8 : 1.0;
-    sharedAudio.playbackRate = spd;
     const spdBtn = $("speedToggle");
     if (spdBtn) {
       spdBtn.classList.toggle("slow", spd < 1);
@@ -704,7 +699,6 @@
     syncSegActive("hintSizeSeg", "data-hsize", p.hsize);
     syncSegActive("catLimitSeg", "data-catlim", p.catLimit);
     syncSegActive("searchScopeRow", "data-scope", p.searchScope);
-    syncSearchScopeUi();
     syncStickyOffsets();
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
@@ -792,22 +786,10 @@
     }
   }
 
-  function stopCurrentAudio() {
+  function playAudio(url, btnEl, fallbackText) {
     audioPlayToken += 1;
-    const cancel = activeAudioCancel;
-    activeAudioCancel = null;
-    if (cancel) cancel();
-    else sharedAudio.pause();
-    clearPlayingBtn();
-  }
-
-  function playAudio(url, btnEl, fallbackText, opts) {
-    if (podPlaying && !(opts && opts.fromPodcast)) {
-      pausePodcast();
-    }
-
-    stopCurrentAudio();
     const token = audioPlayToken;
+    clearPlayingBtn();
 
     if (!url) {
       if (fallbackText && global.speechSynthesis) {
@@ -819,26 +801,11 @@
           if (btnEl) {
             currentPlayingBtn = btnEl;
             btnEl.classList.add("playing");
+            u.onend = () => { if (token === audioPlayToken) clearPlayingBtn(); };
+            u.onerror = () => { if (token === audioPlayToken) clearPlayingBtn(); };
           }
-          return new Promise((resolve) => {
-            let settled = false;
-            const done = () => {
-              if (settled) return;
-              settled = true;
-              if (token === audioPlayToken) {
-                clearPlayingBtn();
-                activeAudioCancel = null;
-              }
-              resolve();
-            };
-            activeAudioCancel = () => {
-              try { global.speechSynthesis.cancel(); } catch (_) {}
-              done();
-            };
-            u.onend = done;
-            u.onerror = done;
-            global.speechSynthesis.speak(u);
-          });
+          global.speechSynthesis.speak(u);
+          return Promise.resolve();
         } catch (_) {}
       }
       showBulletin("🔇 MP3 not generated yet — run `python build_vocab.py`!", "alert", true);
@@ -851,21 +818,11 @@
     }
 
     return new Promise((resolve) => {
-      let settled = false;
       const done = () => {
-        if (settled) return;
-        settled = true;
-        if (token === audioPlayToken) {
-          clearPlayingBtn();
-          activeAudioCancel = null;
-        }
+        if (token === audioPlayToken) clearPlayingBtn();
         sharedAudio.removeEventListener("ended", done);
         sharedAudio.removeEventListener("error", done);
         resolve();
-      };
-      activeAudioCancel = () => {
-        sharedAudio.pause();
-        done();
       };
       sharedAudio.pause();
       sharedAudio.currentTime = 0;
@@ -914,6 +871,7 @@
 
     try {
 <<<<<<< HEAD
+<<<<<<< HEAD
       if (podPlaying) pausePodcast();
       stopCurrentAudio();
 =======
@@ -921,6 +879,10 @@
       sharedAudio.pause();
       clearPlayingBtn();
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+      sharedAudio.pause();
+      clearPlayingBtn();
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       if (audioCtx && audioCtx.state === "running") {
         try { await audioCtx.suspend(); } catch (_) {}
       }
@@ -944,9 +906,6 @@
           recStream.getTracks().forEach((t) => t.stop());
           recStream = null;
         }
-        try {
-          if (navigator.audioSession) navigator.audioSession.type = "playback";
-        } catch (_) {}
         recBtn.classList.remove("recording");
         statusEl.classList.remove("hidden");
         const msg = ev && ev.error ? ev.error.message : "Recorder error";
@@ -960,9 +919,6 @@
           recStream = null;
         }
         recBtn.classList.remove("recording");
-        try {
-          if (navigator.audioSession) navigator.audioSession.type = "playback";
-        } catch (_) {}
 
         if (!recChunks.length) {
           statusEl.classList.remove("hidden");
@@ -1003,9 +959,6 @@
         recStream.getTracks().forEach((t) => t.stop());
         recStream = null;
       }
-      try {
-        if (navigator.audioSession) navigator.audioSession.type = "playback";
-      } catch (_) {}
       recBtn.classList.remove("recording");
       const reason = err && err.name ? `${err.name}: ${err.message || ""}` : "Microphone permission needed";
       statusEl.classList.remove("hidden");
@@ -1029,25 +982,16 @@
 
     statusEl.classList.remove("hidden");
     statusEl.textContent = useEx ? "🇬🇧 Native sentence…" : "🇬🇧 Native word…";
-    const nativePromise = playAudio(
+    await playAudio(
       useEx ? (item.exAudio || item.wordAudio) : (item.wordAudio || item.exAudio),
       $("echoReplayBtn"),
       useEx ? item.ex : item.word
     );
-    const nativeToken = audioPlayToken;
-    await nativePromise;
-    if (audioPlayToken !== nativeToken || activeTab !== "practice") return;
 
     await new Promise((r) => setTimeout(r, 260));
-    if (audioPlayToken !== nativeToken || activeTab !== "practice") return;
-
     statusEl.textContent = "🗣️ Your voice…";
-    const selfPromise = playAudio(selfAudioUrl, $("echoPlaySelfBtn"));
-    const selfToken = audioPlayToken;
-    await selfPromise;
-    if (audioPlayToken === selfToken && activeTab === "practice") {
-      statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
-    }
+    await playAudio(selfAudioUrl, $("echoPlaySelfBtn"));
+    statusEl.textContent = useEx ? "✅ Sentence comparison finished!" : "✅ Word comparison finished!";
   }
 
   // ---------------- LIVE HEADER BROADCAST MARQUEE ----------------
@@ -1212,12 +1156,10 @@
 
   function toggleStar(wordId) {
     const idx = appState.starred.indexOf(wordId);
-    const nowStarred = idx < 0;
     if (idx >= 0) appState.starred.splice(idx, 1);
     else appState.starred.push(wordId);
     saveAppState();
     playSfx("tap");
-    return nowStarred;
   }
 
 <<<<<<< HEAD
@@ -1261,7 +1203,6 @@
     const toggle = $("searchDropToggle");
     if (drop) drop.classList.toggle("hidden", !searchDropOpen);
     if (toggle) toggle.classList.toggle("open", searchDropOpen);
-    syncSearchScopeUi();
   }
 
 =======
@@ -1312,7 +1253,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => isSpellingTrap(w.word)).length
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.dictPos === pf.key ? "active" : ""}" data-dpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -1466,14 +1407,8 @@
 
     $("wordList").querySelectorAll("[data-star]").forEach((btn) => {
       btn.onclick = () => {
-        const nowStarred = toggleStar(btn.dataset.star);
-        const rawQuery = ($("searchInput") ? $("searchInput").value : "").trim();
-        if (!rawQuery && appState.filters.dictSkill === "STAR") {
-          renderDictionary();
-        } else {
-          btn.classList.toggle("starred", nowStarred);
-          btn.textContent = nowStarred ? "★" : "☆";
-        }
+        toggleStar(btn.dataset.star);
+        renderDictionary();
       };
     });
     $("wordList").querySelectorAll("[data-play-word]").forEach((btn) => {
@@ -1623,7 +1558,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => isSpellingTrap(w.word)).length
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.practicePos === pf.key ? "active" : ""}" data-ppos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -1792,11 +1727,7 @@
     if (appState.prefs.autoPlay && !shadowRunning && !recallFlip && activeTab === "practice") {
       lastEchoTargetId = item.id;
       lastEchoKind = "word";
-      setTimeout(() => {
-        if (activeTab === "practice" && practiceDeck[practiceIdx] && practiceDeck[practiceIdx].id === item.id) {
-          playAudio(item.wordAudio, $("cardPlayWord"), item.word);
-        }
-      }, 80);
+      setTimeout(() => playAudio(item.wordAudio, $("cardPlayWord"), item.word), 80);
     }
   }
 
@@ -1835,17 +1766,14 @@
 
   function stopAutoShadow() {
     shadowRunning = false;
-    shadowToken += 1;
     clearTimeout(shadowTimer);
-    stopCurrentAudio();
     if ($("autoShadowBtn")) $("autoShadowBtn").classList.remove("running");
     if ($("shadowStatus")) $("shadowStatus").classList.add("hidden");
   }
 
-  async function runShadowStep(token) {
-    const myToken = token !== undefined ? token : ++shadowToken;
-    if (!shadowRunning || myToken !== shadowToken || !practiceDeck.length || activeTab !== "practice") {
-      if (myToken === shadowToken) stopAutoShadow();
+  async function runShadowStep() {
+    if (!shadowRunning || !practiceDeck.length || activeTab !== "practice") {
+      stopAutoShadow();
       return;
     }
     const item = practiceDeck[practiceIdx];
@@ -1855,11 +1783,11 @@
     lastEchoTargetId = item.id;
     lastEchoKind = "word";
     await playAudio(item.wordAudio, $("cardPlayWord"), item.word);
-    if (!shadowRunning || myToken !== shadowToken) return;
+    if (!shadowRunning) return;
 
     st.textContent = "🎙️ Repeat word aloud…";
     await new Promise((r) => { shadowTimer = setTimeout(r, 1200); });
-    if (!shadowRunning || myToken !== shadowToken) return;
+    if (!shadowRunning) return;
 
     if (item.ex) {
       revealCardAnswer();
@@ -1867,19 +1795,17 @@
       lastEchoTargetId = item.id;
       lastEchoKind = "ex";
       await playAudio(item.exAudio, $("cardPlayEx"), item.ex);
-      if (!shadowRunning || myToken !== shadowToken) return;
+      if (!shadowRunning) return;
       st.textContent = "🎙️ Shadow the sentence…";
       await new Promise((r) => { shadowTimer = setTimeout(r, 2000); });
-      if (!shadowRunning || myToken !== shadowToken) return;
+      if (!shadowRunning) return;
     }
 
     stepPracticeCard(1);
-    shadowTimer = setTimeout(() => runShadowStep(myToken), 300);
+    shadowTimer = setTimeout(runShadowStep, 300);
   }
 
   function bindPracticeControls() {
-    let swipeBusy = false;
-
     const pRow = $("practiceFilterRow");
     if (pRow) {
       pRow.querySelectorAll("[data-deck]").forEach((btn) => {
@@ -1982,10 +1908,10 @@
       playAudio(item.wordAudio, $("cardPlayWord"), item.word);
     };
 
-    $("prevCardBtn").onclick = () => { if (!swipeBusy) stepPracticeCard(-1); };
-    $("nextCardBtn").onclick = () => { if (!swipeBusy) stepPracticeCard(1); };
-    $("markAgainBtn").onclick = () => { if (!swipeBusy) rateCurrentCard("again"); };
-    $("markKnownBtn").onclick = () => { if (!swipeBusy) rateCurrentCard("good"); };
+    $("prevCardBtn").onclick = () => stepPracticeCard(-1);
+    $("nextCardBtn").onclick = () => stepPracticeCard(1);
+    $("markAgainBtn").onclick = () => rateCurrentCard("again");
+    $("markKnownBtn").onclick = () => rateCurrentCard("good");
     $("quickMixBtn").onclick = startFiveMinMix;
 
     const card = $("studyCard");
@@ -1997,10 +1923,14 @@
 
     card.addEventListener("pointerdown", (e) => {
 <<<<<<< HEAD
+<<<<<<< HEAD
       if (swipeBusy || e.target.closest("button, input, a")) return;
 =======
       if (e.target.closest("button")) return;
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+      if (e.target.closest("button, input, a")) return;
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       startX = e.clientX;
       startY = e.clientY;
       dx = 0;
@@ -2022,6 +1952,7 @@
           return;
         }
 <<<<<<< HEAD
+<<<<<<< HEAD
         if (Math.abs(moveX) > 10) {
           lockedAxis = "x";
           try { card.setPointerCapture(e.pointerId); } catch (_) {}
@@ -2029,6 +1960,9 @@
 =======
         if (Math.abs(moveX) > 12) lockedAxis = "x";
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+        if (Math.abs(moveX) > 10) lockedAxis = "x";
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       }
       if (lockedAxis !== "x") return;
 
@@ -2047,13 +1981,9 @@
 
       if (lockedAxis === "x" && Math.abs(dx) >= 85) {
         const isRight = dx > 0;
-        swipeBusy = true;
         card.style.transform = `translateX(${isRight ? 420 : -420}px) rotate(${isRight ? 16 : -16}deg)`;
         card.style.opacity = "0";
-        setTimeout(() => {
-          swipeBusy = false;
-          rateCurrentCard(isRight ? "good" : "again");
-        }, 150);
+        setTimeout(() => rateCurrentCard(isRight ? "good" : "again"), 150);
       } else {
         card.style.transform = "";
         $("stampRight").style.opacity = "0";
@@ -2063,7 +1993,6 @@
 
     card.addEventListener("pointerup", endSwipe);
     card.addEventListener("pointercancel", endSwipe);
-    card.addEventListener("lostpointercapture", endSwipe);
   }
 
   // ---------------- 2-MIN PODCAST CONTINUOUS PLAYER ----------------
@@ -2119,29 +2048,29 @@
     }
   }
 
-  async function runPodcastTick(token) {
-    if (!podPlaying || token !== podToken || !podQueue.length) return;
+  async function runPodcastTick() {
+    if (!podPlaying || !podQueue.length) return;
     if (podIdx >= podQueue.length) podIdx = 0;
     const item = podQueue[podIdx];
     const nextItem = podQueue[(podIdx + 1) % podQueue.length];
     preloadAudio([item.wordAudio, item.exAudio, nextItem ? nextItem.wordAudio : ""]);
     renderPodcastUi();
 
-    await playAudio(item.wordAudio, null, item.word, { fromPodcast: true });
-    if (!podPlaying || token !== podToken) return;
+    await playAudio(item.wordAudio, null, item.word);
+    if (!podPlaying) return;
 
     if (podMode === "both" && item.ex) {
       await new Promise((r) => { podTimer = setTimeout(r, 450); });
-      if (!podPlaying || token !== podToken) return;
-      await playAudio(item.exAudio, null, item.ex, { fromPodcast: true });
-      if (!podPlaying || token !== podToken) return;
+      if (!podPlaying) return;
+      await playAudio(item.exAudio, null, item.ex);
+      if (!podPlaying) return;
     }
 
     await new Promise((r) => { podTimer = setTimeout(r, 900); });
-    if (!podPlaying || token !== podToken) return;
+    if (!podPlaying) return;
 
     podIdx = (podIdx + 1) % podQueue.length;
-    runPodcastTick(token);
+    runPodcastTick();
   }
 
   function startPodcastPlay() {
@@ -2152,36 +2081,47 @@
     }
     stopAutoShadow();
 <<<<<<< HEAD
+<<<<<<< HEAD
     clearTimeout(podTimer);
     podToken += 1;
     const myToken = podToken;
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     podBarOpen = true;
 =======
 >>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
     podPlaying = true;
     $("podcastBar").classList.remove("hidden");
     renderPodcastUi();
-    runPodcastTick(myToken);
+    runPodcastTick();
   }
 
   function pausePodcast() {
     podPlaying = false;
-    podToken += 1;
     clearTimeout(podTimer);
 <<<<<<< HEAD
+<<<<<<< HEAD
     stopCurrentAudio();
+=======
+    sharedAudio.pause();
+    clearPlayingBtn();
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     renderPodcastUi();
   }
 
   function closePodcastBar() {
     podPlaying = false;
     podBarOpen = false;
-    podToken += 1;
     clearTimeout(podTimer);
+<<<<<<< HEAD
     stopCurrentAudio();
 =======
     sharedAudio.pause();
 >>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
+=======
+    sharedAudio.pause();
+    clearPlayingBtn();
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     renderPodcastUi();
   }
 
@@ -2206,7 +2146,7 @@
         const cnt = pf.key === "ALL"
           ? vocab.length
           : pf.key === "TRAP"
-            ? vocab.filter((w) => isSpellingTrap(w.word)).length
+            ? vocab.filter((w) => SPELLING_TRAP_WORDS.has(w.word.toLowerCase())).length
             : vocab.filter((w) => matchesPosFilter(w, pf.key)).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${f.podPos === pf.key ? "active" : ""}" data-podpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -2254,21 +2194,13 @@
     });
   }
 
-  function closePodcastModal() {
-    podSubOpen = false;
-    renderPodSubMenu();
-    $("podcastModal").classList.add("hidden");
-  }
-
   function bindPodcastControls() {
     $("topPodcastBtn").onclick = () => {
       if (podPlaying) pausePodcast();
       else startPodcastPlay();
     };
     $("podPlayPauseBtn").onclick = () => (podPlaying ? pausePodcast() : startPodcastPlay());
-    if ($("podCloseBarBtn")) $("podCloseBarBtn").onclick = closePodcastBar;
-
-    const openList = () => {
+    $("podOpenListBtn").onclick = () => {
       renderPodcastUi();
       $("podcastModal").classList.remove("hidden");
 <<<<<<< HEAD
@@ -2277,6 +2209,7 @@
         if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 60);
     };
+<<<<<<< HEAD
     $("podOpenListBtn").onclick = openList;
     $("podInfoTap").onclick = openList;
     $("closePodcastModalBtn").onclick = closePodcastModal;
@@ -2292,6 +2225,21 @@
       $("podcastModal").classList.add("hidden");
     };
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+    $("podInfoTap").onclick = () => {
+      renderPodcastUi();
+      $("podcastModal").classList.remove("hidden");
+      setTimeout(() => {
+        const activeEl = $("podQueueList").querySelector(".pod-q-item.playing");
+        if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+    };
+    $("closePodcastModalBtn").onclick = () => {
+      podSubOpen = false;
+      renderPodSubMenu();
+      $("podcastModal").classList.add("hidden");
+    };
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
 
     const pfRow = $("podFilterRow");
     if (pfRow) {
@@ -2468,6 +2416,7 @@
 
     if ($("openHistoryBtn")) $("openHistoryBtn").onclick = openStudyHistoryModal;
     if ($("closeHistoryModalBtn")) $("closeHistoryModalBtn").onclick = () => $("historyModal").classList.add("hidden");
+<<<<<<< HEAD
     if ($("historyModal")) {
       $("historyModal").addEventListener("click", (e) => {
         if (e.target === $("historyModal")) $("historyModal").classList.add("hidden");
@@ -2475,6 +2424,8 @@
     }
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
 
     if ($("refreshAppBtn")) {
       $("refreshAppBtn").onclick = () => {
@@ -2515,6 +2466,7 @@
       try {
         const parsed = JSON.parse(text);
 <<<<<<< HEAD
+<<<<<<< HEAD
         if (parsed.app && typeof parsed.app === "object") {
           const def = defaultAppState();
           const a = parsed.app;
@@ -2532,6 +2484,13 @@
         if (parsed.app) {
           appState = Object.assign(defaultAppState(), parsed.app);
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+        if (parsed.app) {
+          const def = defaultAppState();
+          appState = Object.assign({}, def, parsed.app);
+          appState.filters = Object.assign({}, def.filters, parsed.app.filters || {});
+          appState.prefs = Object.assign({}, def.prefs, parsed.app.prefs || {});
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
           saveAppState();
           applyAllPrefs();
         }
@@ -2540,7 +2499,10 @@
         }
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
         lastVisibleDayKey = todayKey();
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
         renderSearchHistory();
 =======
 >>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
@@ -2563,9 +2525,12 @@
       appState = defaultAppState();
 <<<<<<< HEAD
       lastUrgentMsg = "";
+<<<<<<< HEAD
       lastVisibleDayKey = todayKey();
 =======
 >>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       if (gardenBridge) gardenBridge.resetState();
       applyAllPrefs();
       rebuildPracticeDeck(false);
@@ -2587,6 +2552,7 @@
     activeTab = tabName;
 <<<<<<< HEAD
     closeAllDropdowns();
+<<<<<<< HEAD
     if (tabName !== "practice") {
       stopAutoShadow();
       if (isRecordingNow()) {
@@ -2597,6 +2563,9 @@
     closeAllUnitDropdowns();
     if (tabName !== "practice") stopAutoShadow();
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+    if (tabName !== "practice") stopAutoShadow();
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
 
     document.querySelectorAll(".tab-view").forEach((s) => s.classList.remove("active"));
     const target = $(`view-${tabName}`);
@@ -2657,9 +2626,6 @@
       };
     });
     $("closeInfoModalBtn").onclick = () => $("infoModal").classList.add("hidden");
-    $("infoModal").addEventListener("click", (e) => {
-      if (e.target === $("infoModal")) $("infoModal").classList.add("hidden");
-    });
   }
 
   function shuffle(arr) {
@@ -2689,8 +2655,11 @@
     getFadingWords,
     getTrickyWords,
 <<<<<<< HEAD
+<<<<<<< HEAD
     buildWordVariants,
     isSpellingTrap,
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
 =======
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
@@ -2709,7 +2678,10 @@
       const dot = $("gamesGiftDot");
       if (dot && bridge.hasPendingGifts) dot.classList.toggle("hidden", !bridge.hasPendingGifts());
 <<<<<<< HEAD
+<<<<<<< HEAD
       if (vocab.length && bridge.refreshGamesHub) bridge.refreshGamesHub();
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       announceUrgentNews();
 =======
       refreshBroadcast(true);
