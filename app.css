@@ -344,7 +344,10 @@ html, body {
 .content {
   flex: 1;
 <<<<<<< HEAD
+<<<<<<< HEAD
   overflow-x: clip;
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   padding: var(--pad-y) var(--pad-x) 86px;
 =======
   min-height: 0;
@@ -448,22 +451,11 @@ html, body {
   color: var(--ink-2);
   font-size: 0.72rem;
   font-weight: 900;
-  .search-drop-btn.scoped {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: var(--accent);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
 }
-.search-drop-btn.scoped::after {
-  content: "";
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ffca3a;
-  border: 1.5px solid var(--bg-elev);
-}
+.search-drop-btn.open { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
 
 .search-dropdown {
   position: absolute;

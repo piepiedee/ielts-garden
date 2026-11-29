@@ -1,6 +1,7 @@
 /* ==========================================================================
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
    garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v2.3)
    Zero-Reflow 60fps Canvas · Multi-Touch Safe · >=70% Daily Bonus · Unique Quizzes
 =======
@@ -9,6 +10,9 @@
 =======
    garden.js — Tea Garden AI (All-Cat Roster), Ebbinghaus Flowers & Mini-Games
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+   garden.js — Tea Garden AI, Forgetting Catch-Up, Daily Missions & Mini-Games
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -17,7 +21,6 @@
   const MAX_ACTIVE_PETS = 5;
   const FLOWER_TTL_MS = 48 * 3600 * 1000;
   const DAY_MS = 24 * 3600 * 1000;
-  const DAILY_BONUS_MIN_RATIO = 0.7;
 
   const SKILL_SHORT_LABELS = {
     Listening: "Listen",
@@ -42,6 +45,23 @@
   ];
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+  const SPELLING_TRAP_SET = new Set([
+    "accommodation", "february", "wednesday", "calendar", "library",
+    "restaurant", "environment", "government", "necessary", "separate",
+    "definitely", "questionnaire", "committee", "receipt", "guarantee",
+    "maintenance", "privilege", "schedule", "column", "foreign", "biscuit",
+    "caffeine", "vegetarian", "colleague", "brochure", "itinerary",
+    "discipline", "equipment", "leisure", "licence", "millennium",
+    "miniature", "noticeable", "occurrence", "parliament", "perseverance",
+    "personnel", "possession", "pronunciation", "recommend", "reference",
+    "rhythm", "secretary", "souvenir", "temperature", "threshold",
+    "vacuum", "vehicle", "wheelchair", "cheque", "enrolment", "instalment",
+    "archaeology", "encyclopaedia", "neighbourhood", "manuscript",
+  ]);
+
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   // 10 Distinct British Tea-Garden Cats (Crumpet the Calico is the Free Starter!)
 =======
   const SPELLING_TRAP_SET = new Set([
@@ -202,6 +222,7 @@
 <<<<<<< HEAD
   // Rich Rotating Daily Missions Pool (3 balanced missions picked per day!)
   const MISSION_POOL = [
+    // Group A: Focused Game Missions
     {
       id: "listen_round",
       group: "game",
@@ -246,6 +267,7 @@
       grant: (s) => { s.hearts += 2; s.water += 2; },
       action: { type: "game", mode: "sentence" },
     },
+    // Group B: Memory & Active Recall Missions
     {
       id: "rescue_fading",
       group: "memory",
@@ -290,6 +312,7 @@
       grant: (s) => { s.hearts += 3; s.food += 2; },
       action: { type: "game", mode: "cloze" },
     },
+    // Group C: Cozy Tea-Garden Missions
     {
       id: "flower_care",
       group: "garden",
@@ -477,9 +500,6 @@
   let simTime = 0;
   let camX = 210;
   let fullscreen = false;
-  let cachedVpW = 0;
-  let cachedVpH = 0;
-  let activePlotIdx = -1;
 
   const offscreen = document.createElement("canvas");
   let offCtx = null;
@@ -504,10 +524,13 @@
   }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   function isTrapWord(word) {
     return App().isSpellingTrap ? App().isSpellingTrap(word) : false;
   }
 
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
   function getMaxActiveCats() {
     return App().getMaxActiveCats ? App().getMaxActiveCats() : 5;
   }
@@ -584,19 +607,6 @@
     if (App().refreshBroadcast) App().refreshBroadcast(false);
   }
 
-  function syncDailyLifecycle() {
-    reconcileCalendarDay();
-    ensureDailyMissions();
-    renderResourceBar();
-    updateWeatherLabel();
-    updateCheatClockBadge();
-    refreshGamesHub();
-  }
-
-  function clearRuntimePets() {
-    Object.keys(runtimePets).forEach((k) => delete runtimePets[k]);
-  }
-
   function init() {
     bindUI();
     reconcileCalendarDay();
@@ -615,30 +625,13 @@
     const vp = $("gardenViewport");
     if (vp && typeof ResizeObserver !== "undefined") {
       new ResizeObserver(() => {
-        syncViewportSize();
-        if (isTabVisible && !document.hidden) renderFrame();
+        if (isTabVisible) renderFrame();
       }).observe(vp);
     } else {
       global.addEventListener("resize", () => {
-        syncViewportSize();
-        if (isTabVisible && !document.hidden) renderFrame();
+        if (isTabVisible) renderFrame();
       });
     }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      } else if (isTabVisible) {
-        syncViewportSize();
-        if (!rafId) {
-          lastFrameMs = performance.now();
-          rafId = requestAnimationFrame(loop);
-        }
-      }
-    });
 
     if (App().registerGardenBridge) {
       App().registerGardenBridge({
@@ -647,7 +640,10 @@
 <<<<<<< HEAD
         syncTheme: updateWeatherLabel,
 <<<<<<< HEAD
+<<<<<<< HEAD
         syncDailyLifecycle,
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
         refreshGamesHub,
         trackMissionEvent,
 =======
@@ -683,10 +679,6 @@
           if (!data || typeof data !== "object") return;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           state = loadState();
-          callouts.length = 0;
-          clearRuntimePets();
-          reconcileCalendarDay();
-          ensureDailyMissions();
           syncRuntimePets();
           renderResourceBar();
           updateWeatherLabel();
@@ -698,9 +690,12 @@
           state = createDefaultState();
 <<<<<<< HEAD
           callouts.length = 0;
+<<<<<<< HEAD
           clearRuntimePets();
 =======
 >>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
           syncRuntimePets();
           renderResourceBar();
           updateWeatherLabel();
@@ -815,6 +810,7 @@
   }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   // ---------------- CAT AI (SMOOTH BRIDGE & STRICT WALL/POND BOUNDS) ----------------
   function clampPetToWalkable(rp) {
     if (!Art() || !Art().WALK_BOUNDS) return;
@@ -836,6 +832,15 @@
     if (!onBridge) {
       rp.x = Math.max(B.minX, Math.min(B.maxX, rp.x));
 >>>>>>> parent of 9957447 (Fix Podcast windowing, audio collisions, tappable flower bubbles & night sync)
+=======
+  // ---------------- CAT AI (WITH STRICT WALL & POND BOUNDS!) ----------------
+  function clampPetToWalkable(rp) {
+    if (!Art() || !Art().WALK_BOUNDS) return;
+    const B = Art().WALK_BOUNDS;
+    const onBridge = rp.x >= 120 && rp.x <= 174 && rp.y >= 142 && rp.y <= 166;
+    if (!onBridge) {
+      rp.x = Math.max(B.minX, Math.min(B.maxX, rp.x));
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       rp.y = Math.max(B.minY, Math.min(B.maxY, rp.y));
       // Keep out of cottage interior/roof above porch deck!
       if (rp.x > B.porchMinX && rp.y < B.porchMinY) {
@@ -1006,25 +1011,14 @@
     }
   }
 
-  // ---------------- ZERO-REFLOW RENDER LOOP ----------------
-  function syncViewportSize() {
-    const vp = $("gardenViewport");
-    if (!vp) return;
-    const rect = vp.getBoundingClientRect();
-    if (rect.width > 20 && rect.height > 20) {
-      cachedVpW = rect.width;
-      cachedVpH = rect.height;
-    }
-  }
-
+  // ---------------- RENDER LOOP ----------------
   function setActive(active) {
     isTabVisible = Boolean(active);
     if (isTabVisible) {
       reconcileCalendarDay();
-      syncViewportSize();
       renderResourceBar();
       updateWeatherLabel();
-      if (!rafId && !document.hidden) {
+      if (!rafId) {
         lastFrameMs = performance.now();
         rafId = requestAnimationFrame(loop);
       }
@@ -1036,7 +1030,7 @@
   }
 
   function loop(nowMs) {
-    if (!isTabVisible || document.hidden) {
+    if (!isTabVisible) {
       rafId = null;
       return;
     }
@@ -1052,9 +1046,10 @@
   }
 
   function getViewportSliceMetrics() {
-    if (!Art()) return { sliceW: 240, maxCam: 400 };
-    if (cachedVpW <= 20 || cachedVpH <= 20) syncViewportSize();
-    const ratio = cachedVpW > 20 && cachedVpH > 20 ? cachedVpW / cachedVpH : 0.78;
+    const vp = $("gardenViewport");
+    if (!vp || !Art()) return { sliceW: 240, maxCam: 400 };
+    const rect = vp.getBoundingClientRect();
+    const ratio = rect.width > 20 && rect.height > 20 ? rect.width / rect.height : 0.78;
     const worldH = Art().WORLD_H;
     const worldW = Art().WORLD_W;
     const sliceW = Math.max(160, Math.min(worldW, Math.round(worldH * ratio)));
@@ -1120,31 +1115,31 @@
     ctx.drawImage(offscreen, Math.round(camX) * PX, 0, targetW, targetH, 0, 0, targetW, targetH);
   }
 
-  // ---------------- MULTI-TOUCH SAFE CANVAS PAN & HIT-TESTING ----------------
+  // ---------------- CANVAS PAN & INTERACTIVE HIT-TESTING ----------------
   function bindCanvasControls() {
     const canvas = $("gardenCanvas");
     if (!canvas) return;
-    let activePointerId = null;
+    let dragging = false;
     let moved = 0;
     let startX = 0;
     let startCam = 0;
 
     canvas.addEventListener("pointerdown", (e) => {
-      if (activePointerId !== null) return;
-      activePointerId = e.pointerId;
+      dragging = true;
       moved = 0;
       startX = e.clientX;
       startCam = camX;
-      syncViewportSize();
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      canvas.setPointerCapture(e.pointerId);
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== activePointerId) return;
+      if (!dragging) return;
+      const vp = $("gardenViewport") || canvas;
+      const rect = vp.getBoundingClientRect();
       const { sliceW, maxCam } = getViewportSliceMetrics();
       const dxPx = e.clientX - startX;
       moved = Math.max(moved, Math.abs(dxPx));
-      const worldPerPx = sliceW / Math.max(1, cachedVpW || 300);
+      const worldPerPx = sliceW / Math.max(1, rect.width);
       camX = Math.max(0, Math.min(maxCam, startCam - dxPx * worldPerPx));
 
       if (moved > 14) {
@@ -1153,24 +1148,19 @@
       }
     });
 
-    const endDrag = (e, allowTap) => {
-      if (e.pointerId !== activePointerId) return;
-      activePointerId = null;
-      if (allowTap && moved < 9) handleCanvasTap(e.clientX, e.clientY);
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved < 9) handleCanvasTap(e.clientX, e.clientY);
     };
-    canvas.addEventListener("pointerup", (e) => endDrag(e, true));
-    canvas.addEventListener("pointercancel", (e) => endDrag(e, false));
-    canvas.addEventListener("lostpointercapture", (e) => endDrag(e, false));
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", () => { dragging = false; });
   }
 
   function handleCanvasTap(clientX, clientY) {
     const vp = $("gardenViewport") || $("gardenCanvas");
     if (!vp || !Art()) return;
     const rect = vp.getBoundingClientRect();
-    if (rect.width > 20 && rect.height > 20) {
-      cachedVpW = rect.width;
-      cachedVpH = rect.height;
-    }
     const { sliceW } = getViewportSliceMetrics();
     const wx = camX + ((clientX - rect.left) / Math.max(1, rect.width)) * sliceW;
     const wy = ((clientY - rect.top) / Math.max(1, rect.height)) * Art().WORLD_H;
@@ -1225,7 +1215,6 @@
 
   // ---------------- MEMORY-LINKED WORD FLOWERS & CAT DRAWERS ----------------
   function closeGardenDrawer() {
-    activePlotIdx = -1;
     const panel = $("gardenPanel");
     if (panel) panel.classList.add("hidden");
   }
@@ -1234,7 +1223,6 @@
     const panel = $("gardenPanel");
     if (!panel) return;
     if (fullscreen) toggleFullscreen(false);
-    activePlotIdx = idx;
     panel.classList.remove("hidden");
     const plot = state.plots[idx];
 
@@ -1293,15 +1281,11 @@
       const wordObj = allWords.find((w) => w.id === plot.wordId);
       const ret = App().getRetentionPct ? App().getRetentionPct(plot.wordId) : null;
       const needsBoost = plot.stage < 2 || (ret !== null && ret < 80);
-      const targetObj = wordObj || { id: plot.wordId, def: plot.def, para: "" };
-      const dists = needsBoost && allWords.length >= 3
-        ? pickDistractors(targetObj, allWords, 2, null, (w) => String(w.def || "").trim().toLowerCase())
-        : [];
-      const hasRecallQuiz = needsBoost && dists.length >= 2;
 
       let quizHtml = "";
-      if (hasRecallQuiz) {
-        const choices = shuffle([targetObj, ...dists]);
+      if (needsBoost && allWords.length >= 3) {
+        const dists = shuffle(allWords.filter((w) => w.id !== plot.wordId)).slice(0, 2);
+        const choices = shuffle([wordObj || { id: plot.wordId, def: plot.def }, ...dists]);
         quizHtml = `
           <div style="margin-top:8px;">
             <div style="font-size:0.75rem;font-weight:800;color:var(--accent-ink);">
@@ -1316,8 +1300,6 @@
             ${state.water < 1 ? `<div style="font-size:0.72rem;color:var(--sk-speak);margin-top:4px;">Need 1 💧 Water (earn via 🎮 Mini-Games!)</div>` : ""}
           </div>`;
       }
-
-      const directWaterReady = needsBoost && !hasRecallQuiz && state.water >= 1;
 
       panel.innerHTML = `
         <div class="gp-head">
@@ -1336,15 +1318,15 @@
             </div>
             ${wordObj ? `<button class="audio-btn primary ico-only" id="flAudioBtn">🔊</button>` : ""}
           </div>
-          ${hasRecallQuiz ? "" : `
+          ${needsBoost ? "" : `
             <div style="font-size:0.86rem;font-weight:700;color:var(--ink-2);margin-top:3px;">${esc(plot.def)}</div>
             ${wordObj && wordObj.para ? `<div class="para-line" style="margin-top:4px;">⇄ ${esc(wordObj.para)}</div>` : ""}
           `}
           ${quizHtml}
         </div>
         <div style="display:flex;gap:7px;">
-          <button class="cat-btn" id="waterFlowerBtn" ${directWaterReady ? "" : "disabled"}>
-            ${hasRecallQuiz ? "💧 Tap correct meaning above to water!" : directWaterReady ? "💧 Water Flower (1 💧)" : "🌸 Blooming Strong!"}
+          <button class="cat-btn" id="waterFlowerBtn" disabled>
+            ${needsBoost ? "💧 Tap correct meaning above to water!" : "🌸 Blooming Strong!"}
           </button>
           <button class="cat-btn secondary" id="clearPlotBtn" style="max-width:110px;">🗑️ Remove</button>
         </div>
@@ -1353,9 +1335,6 @@
       $("gpCloseBtn").onclick = closeGardenDrawer;
       if ($("flAudioBtn") && wordObj) {
         $("flAudioBtn").onclick = () => App().playAudio(wordObj.wordAudio, $("flAudioBtn"), wordObj.word);
-      }
-      if (directWaterReady && $("waterFlowerBtn")) {
-        $("waterFlowerBtn").onclick = () => waterFlowerWithRecall(idx, true);
       }
       panel.querySelectorAll("[data-recall-id]").forEach((btn) => {
         btn.onclick = () => {
@@ -1371,11 +1350,7 @@
           } else {
             if (App().recordPractice) App().recordPractice(plot.wordId, "again");
             if (App().playSfx) App().playSfx("bad");
-            setTimeout(() => {
-              if (activePlotIdx === idx && !$("gardenPanel").classList.contains("hidden")) {
-                openPlotDrawer(idx);
-              }
-            }, 950);
+            setTimeout(() => openPlotDrawer(idx), 950);
           }
         };
       });
@@ -1460,11 +1435,7 @@
     checkAchievements();
     if (App().refreshViews) App().refreshViews();
     if (App().playSfx) App().playSfx("water");
-    setTimeout(() => {
-      if (activePlotIdx === idx && !$("gardenPanel").classList.contains("hidden")) {
-        openPlotDrawer(idx);
-      }
-    }, 550);
+    setTimeout(() => openPlotDrawer(idx), 550);
   }
 
   function placeToy(idx, key) {
@@ -1487,7 +1458,6 @@
     const panel = $("gardenPanel");
     if (!panel) return;
     if (fullscreen) toggleFullscreen(false);
-    activePlotIdx = -1;
     panel.classList.remove("hidden");
 
     const meta = PET_CATALOG.find((p) => p.id === petId);
@@ -1774,7 +1744,7 @@
     } else if (eventType === "game_q") {
       if (p.ok && p.mode === "para") bumpMission("para_master", 1);
       if (p.ok && p.mode === "sentence") bumpMission("sentence_arch", 1);
-      if (p.isCatchup || p.wasDueOrTricky || p.mode === "cloze") bumpMission("rescue_fading", 1);
+      if (p.isCatchup || p.wasDueOrTricky) bumpMission("rescue_fading", 1);
       if ((p.combo || 0) >= 4) bumpMission("combo_4", 1);
     } else if (eventType === "game_finish") {
       if (p.mode === "listen") bumpMission("listen_round", 1);
@@ -1782,7 +1752,7 @@
       const set = state.dailyMissions.gamesPlayedSet;
       if (!set.includes(p.mode)) {
         set.push(p.mode);
-        bumpMission("variety_2", 1);
+        state.dailyMissions.progress.variety_2 = Math.min(2, set.length);
       }
     } else if (eventType === "flower_care") {
       bumpMission("flower_care", 1);
@@ -1901,7 +1871,6 @@
 
 <<<<<<< HEAD
   function refreshGamesHub() {
-    syncGameSkillChipLabels();
     updateGameBadges();
     renderCatchupCard();
     renderMissionsCard();
@@ -1970,10 +1939,7 @@
     document.body.classList.toggle("garden-fs", fullscreen);
     const exitBtn = $("exitFullscreenBtn");
     if (exitBtn) exitBtn.classList.toggle("hidden", !fullscreen);
-    setTimeout(() => {
-      syncViewportSize();
-      renderFrame();
-    }, 30);
+    setTimeout(renderFrame, 30);
   }
 
   // ---------------- 4 IELTS MINI-GAMES (+ FLOATING UNIT DROPDOWN) ----------------
@@ -1992,7 +1958,7 @@
     const setTag = (id, claimed) => {
       const el = $(id);
       if (!el) return;
-      el.textContent = claimed ? "✅ Daily Done" : "🎁 +1 ❤️ +1 🐟 (70%+)";
+      el.textContent = claimed ? "✅ Daily Done" : "🎁 +1 ❤️ +1 🐟";
       el.classList.toggle("claimed", Boolean(claimed));
     };
     setTag("badgeCloze", dg.cloze);
@@ -2037,7 +2003,7 @@
         const cnt = pf.key === "ALL"
           ? all.length
           : pf.key === "TRAP"
-            ? all.filter((w) => isTrapWord(w.word)).length
+            ? all.filter((w) => SPELLING_TRAP_SET.has(w.word.toLowerCase())).length
             : all.filter((w) => (w.pos || "").toLowerCase().startsWith(pf.key.replace(".", ""))).length;
         return `<button class="unit-chip ${pf.key === "ALL" ? "all-units" : ""} ${gp.pos === pf.key ? "active" : ""}" data-gpos="${esc(pf.key)}">${esc(pf.label)} (${cnt})</button>`;
       }).join("");
@@ -2100,7 +2066,7 @@
         return (st.lapses || 0) >= 2;
       }
       if (gp.skill === "ALL") {
-        if (gp.pos === "TRAP") return isTrapWord(w.word);
+        if (gp.pos === "TRAP") return SPELLING_TRAP_SET.has(w.word.toLowerCase());
         if (gp.pos && gp.pos !== "ALL") {
           return (w.pos || "").toLowerCase().startsWith(gp.pos.replace(".", ""));
         }
@@ -2131,52 +2097,25 @@
     const cleanW = (word || "").trim();
     if (!sentence || !cleanW) return { html: esc(sentence || ""), found: false };
     const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const safeSent = esc(sentence);
 
-    if (/\bone's\b/i.test(cleanW) || /\bsomething\b/i.test(cleanW)) {
-      const parts = cleanW.split(/\s+/).map((tok, idx) => {
-        const low = tok.toLowerCase();
-        if (low === "one's") return "(?:my|your|his|her|their|our|its|one's)";
-        if (low === "something") return "[a-z0-9'’\\s-]{1,34}";
-        if (idx === 0 && App().buildWordVariants) {
-          const vs = App().buildWordVariants(tok);
-          if (vs.length) return `(?:${vs.map(escRx).join("|")})`;
-        }
-        return escRx(tok);
-      });
-      const phRx = new RegExp(`\\b(${parts.join("\\s+")})\\b`, "i");
-      if (phRx.test(safeSent)) {
-        return {
-          html: safeSent.replace(phRx, `<span class="cloze-blank">______</span>`),
-          found: true,
-        };
-      }
+    const exactRx = new RegExp(`\\b(${escRx(cleanW)})\\b`, "i");
+    if (exactRx.test(sentence)) {
+      return {
+        html: esc(sentence).replace(new RegExp(`\\b(${escRx(cleanW)})\\b`, "i"), `<span class="cloze-blank">______</span>`),
+        found: true,
+      };
     }
 
-    const variants = App().buildWordVariants ? App().buildWordVariants(cleanW) : [cleanW];
-    for (const v of variants) {
-      if (!v) continue;
-      const rx = new RegExp(`\\b(${escRx(v)})\\b`, "i");
-      if (rx.test(safeSent)) {
-        return {
-          html: safeSent.replace(rx, `<span class="cloze-blank">______</span>`),
-          found: true,
-        };
-      }
+    const stem = cleanW.length >= 5 && /[ey]$/.test(cleanW) ? cleanW.slice(0, -1) : cleanW;
+    const stemRx = new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "i");
+    if (!cleanW.includes(" ") && stemRx.test(sentence)) {
+      return {
+        html: esc(sentence).replace(new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "i"), `<span class="cloze-blank">______</span>`),
+        found: true,
+      };
     }
 
-    if (!cleanW.includes(" ") && cleanW.length >= 5) {
-      const stem = /[ey]$/.test(cleanW) ? cleanW.slice(0, -1) : cleanW;
-      const stemRx = new RegExp(`\\b(${escRx(stem)}[a-z']*)\\b`, "i");
-      if (stemRx.test(safeSent)) {
-        return {
-          html: safeSent.replace(stemRx, `<span class="cloze-blank">______</span>`),
-          found: true,
-        };
-      }
-    }
-
-    return { html: safeSent, found: false };
+    return { html: esc(sentence), found: false };
   }
 
 <<<<<<< HEAD
@@ -2254,7 +2193,6 @@
     $("gameModalTitle").textContent = "⏰ Forgetting Curve Rescue";
     activeGame = {
       mode: "cloze",
-      launchType: "catchup",
       isCatchup: true,
       items: pool.slice(0, 8),
       allWords: all,
@@ -2271,7 +2209,7 @@
     if (App().pausePodcast) App().pausePodcast();
     const all = App().getWords ? App().getWords() : [];
     const tricky = App().getTrickyWords ? App().getTrickyWords() : [];
-    const singleTraps = all.filter((w) => !w.word.includes(" ") && isTrapWord(w.word));
+    const singleTraps = all.filter((w) => !w.word.includes(" ") && SPELLING_TRAP_SET.has(w.word.toLowerCase()));
     const pool = shuffle(tricky.filter((w) => !w.word.includes(" "))).concat(shuffle(singleTraps));
     const unique = [];
     const seen = new Set();
@@ -2287,7 +2225,6 @@
     $("gameModalTitle").textContent = "🩹 Spelling Trap Rescue";
     activeGame = {
       mode: "spell",
-      launchType: "trap",
       isCatchup: true,
       items: unique.slice(0, 8),
       allWords: all,
@@ -2344,6 +2281,7 @@
     let picked;
 <<<<<<< HEAD
     if (mode === "spell" || mode === "listen") {
+<<<<<<< HEAD
       const traps = shuffle(pool.filter((w) => isTrapWord(w.word)));
       const others = shuffle(pool.filter((w) => !isTrapWord(w.word)));
 =======
@@ -2351,6 +2289,10 @@
       const traps = shuffle(pool.filter((w) => SPELLING_TRAP_SET.has(w.word.toLowerCase())));
       const others = shuffle(pool.filter((w) => !SPELLING_TRAP_SET.has(w.word.toLowerCase())));
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+      const traps = shuffle(pool.filter((w) => SPELLING_TRAP_SET.has(w.word.toLowerCase())));
+      const others = shuffle(pool.filter((w) => !SPELLING_TRAP_SET.has(w.word.toLowerCase())));
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       picked = traps.concat(others).slice(0, total);
     } else {
       picked = shuffle(pool).slice(0, total);
@@ -2360,7 +2302,10 @@
       mode,
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
       launchType: mode,
+=======
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       isCatchup: false,
 =======
       diff,
@@ -2410,22 +2355,14 @@
     else if (g.mode === "sentence") renderSentenceQ(body, item, g);
   }
 
-  function pickDistractors(item, pool, count, preferFn, keyFn) {
-    const getKey = keyFn || ((w) => String(w.word || "").trim().toLowerCase());
-    const seen = new Set([getKey(item)]);
+  function pickDistractors(item, pool, count, preferFn) {
     const candidates = shuffle(pool.filter((w) => w.id !== item.id));
-    const ordered = preferFn
-      ? candidates.filter(preferFn).concat(candidates.filter((w) => !preferFn(w)))
-      : candidates;
-    const picked = [];
-    for (const w of ordered) {
-      const k = getKey(w);
-      if (!k || seen.has(k)) continue;
-      seen.add(k);
-      picked.push(w);
-      if (picked.length >= count) break;
+    if (preferFn) {
+      const preferred = candidates.filter(preferFn);
+      const rest = candidates.filter((w) => !preferFn(w));
+      return preferred.concat(rest).slice(0, count);
     }
-    return picked;
+    return candidates.slice(0, count);
   }
 
   function renderClozeQ(body, item, g) {
@@ -2459,8 +2396,7 @@
       item,
       g.allWords.filter((w) => w.para && w.para !== item.para),
       3,
-      (w) => w.pos === item.pos,
-      (w) => String(w.para || "").trim().toLowerCase()
+      (w) => w.pos === item.pos
     );
 =======
     const dists = pickDistractors(item, g.allWords.filter((w) => w.para && w.para !== item.para), 3, (w) => w.pos === item.pos);
@@ -2659,7 +2595,11 @@
       activeGame.answered = true;
       const built = placed.map((c) => c.text).join(" ").trim();
 <<<<<<< HEAD
+<<<<<<< HEAD
       const ok = built === chunks.join(" ").trim();
+=======
+      const ok = built === item.ex.trim();
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
 
       const trayEl = $("spTray");
       trayEl.classList.add(ok ? "correct" : "wrong");
@@ -2717,11 +2657,9 @@
     const g = activeGame;
     const total = g.items.length;
     const ratio = g.score / Math.max(1, total);
-    const pct = Math.round(ratio * 100);
-    const passedBar = ratio >= DAILY_BONUS_MIN_RATIO;
-    const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     $("gameModalBar").style.width = "100%";
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
     const seedReward = passedBar ? (g.mode === "sentence" || g.mode === "spell" ? 3 : 2) : 1;
@@ -2736,15 +2674,22 @@
     const seedReward = g.mode === "sentence" ? 3 : 2;
     const waterReward = g.mode === "para" ? 2 : 3;
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+    const seedReward = g.mode === "sentence" || g.mode === "spell" ? 3 : 2;
+    const waterReward = g.mode === "para" ? 2 : 3;
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     let heartBonus = 0;
     let foodBonus = 0;
-    const missedDailyBonus = !g.isCatchup && !state.dailyGames[g.mode] && !passedBar;
 
+<<<<<<< HEAD
 <<<<<<< HEAD
     if (!g.isCatchup && !state.dailyGames[g.mode] && passedBar) {
 =======
     if (!state.dailyGames[g.mode]) {
 >>>>>>> parent of 1cfd2ba (Add Daily Missions, Forgetting Catch-Up & remove difficulty clutter)
+=======
+    if (!g.isCatchup && !state.dailyGames[g.mode]) {
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
       state.dailyGames[g.mode] = true;
       heartBonus = 1;
       foodBonus = 1;
@@ -2762,12 +2707,13 @@
     checkAchievements();
     pingBroadcast();
 
-    if (App().addKettlePoints) App().addKettlePoints(kettleBonus);
-    if (passedBar && App().confetti) App().confetti();
-    if (App().playSfx) App().playSfx(passedBar ? "levelup" : "good");
+    if (App().addKettlePoints) App().addKettlePoints(4);
+    if (ratio >= 0.7 && App().confetti) App().confetti();
+    if (App().playSfx) App().playSfx("levelup");
 
     $("gameModalBody").innerHTML = `
       <div class="quiz-prompt-box" style="padding:20px 14px;">
+<<<<<<< HEAD
 <<<<<<< HEAD
         <div style="font-size:2.4rem;margin-bottom:6px;">${passedBar ? "🏆" : "☕"}</div>
         <h3 style="font-size:1.18rem;margin-bottom:4px;">Score: ${g.score} / ${total} (${pct}%)</h3>
@@ -2785,19 +2731,22 @@
 =======
           ${ratio >= 0.75 ? "Proper Band 7.5 precision!" : "Solid practice—every round grows your garden!"}
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+        <div style="font-size:2.4rem;margin-bottom:6px;">${ratio >= 0.75 ? "🏆" : "☕"}</div>
+        <h3 style="font-size:1.18rem;margin-bottom:4px;">Score: ${g.score} / ${total}</h3>
+        <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
+          ${ratio >= 0.75 ? "Proper Band 7.5 precision!" : "Solid practice—every round grows your garden!"}
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
         </p>
-        ${missedDailyBonus ? `
-          <div style="font-size:0.78rem;font-weight:800;color:var(--sk-write);background:var(--sk-write-bg);padding:6px 10px;border-radius:10px;margin-bottom:10px;">
-            🎯 Reach 70%+ (${neededScore}/${total}) to claim today's +1 ❤️ +1 🐟 daily bonus!
-          </div>` : ""}
         <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
           <span class="res-pill seed">+${seedReward} 🌱</span>
           <span class="res-pill water">+${waterReward} 💧</span>
-          <span class="res-pill harmony">+${kettleBonus} 🫖 Brew</span>
+          <span class="res-pill harmony">+4 🫖 Brew</span>
           ${heartBonus ? `<span class="res-pill heart">+${heartBonus} ❤️ Daily</span>` : ""}
           ${foodBonus ? `<span class="res-pill food">+${foodBonus} 🐟 Daily</span>` : ""}
         </div>
       </div>
+<<<<<<< HEAD
 <<<<<<< HEAD
       ${missedDailyBonus ? `<button class="next-q-btn" id="retryGameBtn" style="margin-bottom:7px;">🔁 Try Again for 70%+ Bonus</button>` : ""}
       <button class="${missedDailyBonus ? "cat-btn secondary" : "next-q-btn"}" id="finishCloseGameBtn" style="${missedDailyBonus ? "padding:10px;border-radius:13px;font-size:0.9rem;" : ""}">
@@ -2806,16 +2755,10 @@
 =======
       <button class="next-q-btn" id="finishCloseGameBtn">Back to Tea Garden 🌿</button>
 >>>>>>> parent of 7d4a498 (v2: 5-tab Games hub, seasons/word-bubbles garden, smart search & typography controls)
+=======
+      <button class="next-q-btn" id="finishCloseGameBtn">Back to Games Hub 🎮</button>
+>>>>>>> parent of 7229d8b (fix: v2.3 audio stability, iOS PWA guardrails, garden 60fps perf & 70% game bonus)
     `;
-
-    const retryBtn = $("retryGameBtn");
-    if (retryBtn) {
-      retryBtn.onclick = () => {
-        if (g.launchType === "catchup") startCatchupGame();
-        else if (g.launchType === "trap") startTrapRescueGame();
-        else startMiniGame(g.mode);
-      };
-    }
 
     $("finishCloseGameBtn").onclick = () => {
       $("gameModal").classList.add("hidden");
@@ -2848,11 +2791,6 @@
 
     if ($("openCatRosterBtn")) $("openCatRosterBtn").onclick = openPetHouseModal;
     if ($("closeCatRosterBtn")) $("closeCatRosterBtn").onclick = () => $("catRosterModal").classList.add("hidden");
-    if ($("catRosterModal")) {
-      $("catRosterModal").addEventListener("click", (e) => {
-        if (e.target === $("catRosterModal")) $("catRosterModal").classList.add("hidden");
-      });
-    }
 
     if ($("openAchieveBtn")) $("openAchieveBtn").onclick = openAchieveModal;
     if ($("closeAchieveBtn")) $("closeAchieveBtn").onclick = () => $("achieveModal").classList.add("hidden");
