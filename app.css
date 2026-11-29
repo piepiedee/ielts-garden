@@ -1,6 +1,6 @@
 /* =========================================================
    4 BOUTIQUE TEA-GARDEN THEMES + GRANULAR TYPOGRAPHY TOKENS
-   🍵 sage | 🫖 biscuit | 🎓 oxford | 🌙 night
+   🍵 sage | 🫖 biscuit | 🎓 oxford | 🌙 night  (v3.2)
    ========================================================= */
 :root,
 [data-theme="sage"] {
@@ -44,8 +44,6 @@
   --gap-sm: 7px;
   --top-pad: 8px 12px;
   --radius-card: 15px;
-  --top-h: 0px;
-  --pod-h: 0px;
 
   /* Granular Typography Scales */
   --fs-word: 1.18rem;
@@ -197,9 +195,12 @@ button, canvas, .chip, .nav-btn, .study-card, .hm-cell {
   user-select: none;
 }
 
+/* ==================== ZERO-FLICKER APP-SHELL VIEWPORT ==================== */
 html, body {
-  min-height: 100dvh;
-  overflow-x: clip;
+  height: 100dvh; /* fallback */
+  height: var(--vp-height, 100dvh);
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -209,15 +210,17 @@ html, body {
 
 .app {
   max-width: 660px;
-  min-height: 100dvh;
+  height: 100dvh; /* fallback */
+  height: var(--vp-height, 100dvh);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   overflow-x: clip;
   position: relative;
 }
 
-/* ==================== TOP BAR ==================== */
+/* ==================== FROZEN TOP BAR ==================== */
 .top-bar {
   flex-shrink: 0;
   position: relative;
@@ -230,10 +233,6 @@ html, body {
   background: var(--header-grad);
   color: #ffffff;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
-}
-html.is-standalone .top-bar {
-  position: sticky;
-  top: 0;
 }
 [data-theme="night"] .top-bar { border-bottom: 1px solid var(--border); }
 
@@ -320,10 +319,8 @@ html.is-standalone .top-bar {
   100% { transform: translateX(-100%); }
 }
 
-/* ==================== 📻 STICKY PODCAST MINI-BAR ==================== */
+/* ==================== 📻 FROZEN GLOBAL PODCAST MINI-BAR ==================== */
 .podcast-bar {
-  position: sticky;
-  top: var(--top-h, 0px);
   flex-shrink: 0;
   z-index: 23;
   display: flex;
@@ -352,16 +349,37 @@ html.is-standalone .top-bar {
 .pod-q-left span { font-size: 0.73rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pod-q-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 0.74rem; font-weight: 800; }
 
-/* ==================== DOCUMENT SCROLL VIEWPORT ==================== */
+/* ==================== MAIN CONTENT STAGE & DEDICATED SCROLL PANES ==================== */
 .content {
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overflow-x: clip;
-  padding: var(--pad-y) var(--pad-x) 86px;
+  position: relative;
 }
 
-.tab-view { display: none; animation: fadeIn 0.14s ease; }
-.tab-view.active { display: block; }
-.garden-tab.active { display: flex; flex-direction: column; }
+.tab-view {
+  display: none;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.tab-view.active {
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.14s ease;
+}
+
+.garden-tab.active,
+.stats-tab.active {
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: var(--pad-y) var(--pad-x) calc(74px + env(safe-area-inset-bottom));
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(3px); }
@@ -390,22 +408,32 @@ html.is-standalone .top-bar {
 }
 .info-dot-btn:active { transform: scale(0.92); color: var(--accent); border-color: var(--accent); }
 
-/* ==================== STICKY TOP CONTROLS & UNIFORM ⓘ ROW ==================== */
-.sticky-controls {
-  position: sticky;
-  top: calc(var(--top-h, 0px) + var(--pod-h, 0px));
+/* ==================== FROZEN FILTER HEAD + SCROLLABLE BODY (ZERO FLICKER!) ==================== */
+.tab-fixed-head {
+  flex-shrink: 0;
+  position: relative;
   z-index: 22;
   background: var(--bg);
-  margin: 0 calc(-1 * var(--pad-x)) var(--gap-sm);
   padding: var(--pad-y) var(--pad-x) 6px;
-  transform: translateZ(0);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
-
-.practice-sticky,
-.games-sticky {
+.tab-fixed-head.practice-head {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.tab-scroll-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: var(--gap-sm) var(--pad-x) calc(74px + env(safe-area-inset-bottom));
+}
+.tab-scroll-body.dict-scroll-body {
+  padding-bottom: 14px;
 }
 
 .tab-head-bar {
@@ -418,9 +446,17 @@ html.is-standalone .top-bar {
   min-width: 0;
 }
 
-/* Search Bar + Clickable Icon + Scope/History Dropdown */
-.search-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
-.search-wrap { position: relative; flex: 1; }
+/* ==================== FROZEN BOTTOM SEARCH DOCK (ABOVE TAB FOOTER!) ==================== */
+.search-dock {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 26;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 8px var(--pad-x) calc(78px + env(safe-area-inset-bottom));
+}
+
+.search-wrap { position: relative; width: 100%; }
 .search-ico-btn {
   position: absolute;
   left: 3px;
@@ -441,7 +477,7 @@ html.is-standalone .top-bar {
 
 #searchInput {
   width: 100%;
-  padding: 8px 60px 8px 36px;
+  padding: 8px 62px 8px 36px;
   font-size: max(16px, 1rem);
   border: 1.5px solid var(--border);
   border-radius: 13px;
@@ -454,7 +490,7 @@ html.is-standalone .top-bar {
 
 .clear-search {
   position: absolute;
-  right: 33px;
+  right: 34px;
   top: 50%;
   transform: translateY(-50%);
   width: 23px;
@@ -501,12 +537,13 @@ html.is-standalone .top-bar {
   border: 1.5px solid var(--bg-elev);
 }
 
+/* Upward-Opening Search Scope + Recent 30 Dropdown */
 .search-dropdown {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 5px);
-  z-index: 34;
+  bottom: calc(100% + 6px);
+  z-index: 38;
   background: var(--bg-elev);
   border: 1.5px solid var(--border);
   border-radius: 15px;
@@ -553,8 +590,8 @@ html.is-standalone .top-bar {
   position: absolute;
   left: var(--pad-x);
   right: var(--pad-x);
-  top: calc(100% - 2px);
-  z-index: 30;
+  top: calc(100% + 2px);
+  z-index: 35;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
   gap: 6px;
@@ -655,7 +692,7 @@ html.is-standalone .top-bar {
 .ex-hl.Writing { background: var(--sk-write-bg); color: var(--sk-write); }
 .ex-hl.Speaking { background: var(--sk-speak-bg); color: var(--sk-speak); }
 
-/* ==================== FULL-CARD PASTEL GRADIENTS & HANDEDNESS ==================== */
+/* ==================== FULL-CARD PASTEL GRADIENTS & DICTIONARY HANDEDNESS ==================== */
 .spotlight-card { background: var(--spot-grad); border: 1.5px solid var(--border); border-radius: var(--radius-card); padding: var(--card-pad); margin-bottom: var(--gap-sm); box-shadow: var(--shadow); }
 .spot-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .spot-badges { display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -717,7 +754,7 @@ html.is-standalone .top-bar {
 .wc-actions { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
 .status-dot { margin-left: auto; font-size: 0.82rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
 
-/* Right-Hand vs Left-Hand Alignment (Always keeps 🔊 Word left, 💬 Sentence right!) */
+/* Dictionary Right-Hand vs Left-Hand Alignment (Does NOT affect Read Aloud!) */
 html[data-hand="right"] .wc-actions .status-dot { order: -1; margin-left: 0; margin-right: auto; }
 html[data-hand="right"] .spot-actions { justify-content: flex-end; }
 html[data-hand="left"] .spot-actions { justify-content: flex-start; }
@@ -831,9 +868,8 @@ html[data-hand="left"] .spot-actions { justify-content: flex-start; }
 .recall-prompt span { font-size: calc(var(--fs-hint) - 0.1rem); color: var(--accent-ink); font-weight: 700; }
 .blind-hint { font-size: 2rem; padding: 12px 24px; background: var(--bg-soft); border-radius: 16px; cursor: pointer; }
 
+/* Always centered in Read Aloud regardless of Left/Right hand setting! */
 .card-audio-row.compact-icons { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; width: 100%; }
-html[data-hand="right"] .card-audio-row.compact-icons { justify-content: flex-end; }
-html[data-hand="left"] .card-audio-row.compact-icons { justify-content: flex-start; }
 
 .audio-btn.big-ico { width: 52px; height: 42px; font-size: 1.12rem; border-radius: 13px; }
 .audio-btn.echo-ico { width: 48px; height: 42px; font-size: 1.1rem; border-radius: 13px; }
@@ -904,11 +940,7 @@ html[data-hand="left"] .card-audio-row.compact-icons { justify-content: flex-sta
 .garden-res.compact { display: flex; flex-wrap: wrap; gap: 4px; }
 .res-pill { font-size: 0.73rem; font-weight: 900; padding: 3px 7px; border-radius: 999px; }
 .res-pill.heart { background: var(--sk-speak-bg); color: var(--sk-speak); }
-.res-pill.food { background: #fff2d6; color: #a65400; }
-[data-theme="night"] .res-pill.food { background: rgba(255, 190, 70, 0.18); color: #ffd17a; }
 .res-pill.seed { background: var(--accent-soft); color: var(--accent-ink); }
-.res-pill.water { background: var(--sk-listen-bg); color: var(--sk-listen); }
-.res-pill.harmony { background: var(--sk-read-bg); color: var(--sk-read); }
 
 .garden-header-icons { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 .gh-ico-btn {
@@ -938,7 +970,7 @@ html[data-hand="left"] .card-audio-row.compact-icons { justify-content: flex-sta
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: clamp(390px, 64dvh, 600px);
+  min-height: clamp(360px, 60dvh, 580px);
   border-radius: 14px;
   overflow: hidden;
   border: 2.5px solid var(--border);
@@ -986,15 +1018,15 @@ body.garden-fs .bulletin-bar,
 body.garden-fs .podcast-bar,
 body.garden-fs .garden-top-bar,
 body.garden-fs .garden-panel { display: none !important; }
-body.garden-fs .content { padding: 0 !important; }
+body.garden-fs .content,
 body.garden-fs .garden-tab,
-body.garden-fs .garden-card.full-garden { padding: 0 !important; margin: 0 !important; border: none !important; border-radius: 0 !important; height: 100dvh !important; animation: none !important; }
+body.garden-fs .garden-card.full-garden { padding: 0 !important; margin: 0 !important; border: none !important; border-radius: 0 !important; height: 100dvh !important; animation: none !important; overflow: hidden !important; }
 body.garden-fs .garden-viewport { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; min-height: 100dvh !important; border: none !important; border-radius: 0 !important; z-index: 45 !important; }
 body.garden-fs .weather-float-pill { top: max(18px, calc(env(safe-area-inset-top) + 12px)); left: 14px; }
 body.garden-fs .pan-hint-pill { bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px)); }
 body.garden-fs .bottom-nav { z-index: 90 !important; }
 
-/* Garden Context Drawer */
+/* Garden Context Drawer & Learning-First Care Quiz */
 .garden-panel { margin-top: 8px; background: var(--bg-soft); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 11px; animation: fadeIn 0.14s ease; }
 .gp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 8px; }
 .gp-title { font-weight: 800; font-size: 0.88rem; }
@@ -1007,8 +1039,69 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
 .plant-opt .p-ico { font-size: 1.25rem; }
 .plant-opt .p-cost { font-size: 0.68rem; color: var(--accent); font-weight: 800; }
 
-.garden-recall-opts { display: flex; flex-direction: column; gap: 5px; margin-top: 7px; }
-.garden-recall-opt { width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-elev); color: var(--ink); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.care-quiz-box {
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+.care-quiz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.care-quiz-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.care-swap-btn {
+  border: 1.5px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.care-swap-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+.care-quiz-word {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.care-quiz-msg {
+  margin-top: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.38;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.care-quiz-msg.warn {
+  background: #fff2d4;
+  color: #8c4700;
+}
+[data-theme="night"] .care-quiz-msg.warn {
+  background: rgba(255, 196, 86, 0.2);
+  color: #ffd782;
+}
+.care-actions-row { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.garden-recall-opts { display: flex; flex-direction: column; gap: 5px; margin-top: 5px; }
+.garden-recall-opt { width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-soft); color: var(--ink); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .garden-recall-opt.correct { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 .garden-recall-opt.wrong { background: var(--sk-speak-bg); border-color: var(--sk-speak); color: var(--sk-speak); }
 
