@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v2.3)
-   5-Tab Hub · Zero-Leak Audio · Overnight PWA Sync · Smart UK/US Search
+   app.js — IELTS 7.5 Tea Garden Core Engine (v2.4)
+   Persistent Filters Everywhere · One-Time Search · Zero-Leak Audio · PWA Sync
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -135,9 +135,9 @@
     dict: {
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
-        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope & your last 30 searches. A golden dot means scope is narrowed."],
-        ["All ▾ / Skill ▾", "Tap All ▾ to filter by Noun, Verb, Adj, Chunk, or Spelling Traps; tap a Skill chip for its Units (saved automatically!)."],
-        ["⚡ Temp Search", "Typing searches across all words temporarily without wiping your filters—tap ✕ or switch tabs to restore them."],
+        ["🔍 / ▾", "Tap 🔍 to open the keyboard; tap ▾ inside search for Search Scope (saved!) & your last 30 searches. A golden dot means scope is narrowed."],
+        ["All ▾ / Skill ▾", "All Skill, POS & per-skill Unit filters stay remembered automatically across refreshes."],
+        ["⚡ One-Time Search", "Typing searches globally without wiping your filters—tap ✕ or switch tabs to return right back to your saved filters."],
         ["🧠 / ⇄", "Real-time Ebbinghaus retention % and Band 7.5 Paraphrase pairs."],
         ["🔊 / 💬", "Hear British neural audio; flip Left/Right thumb position & text sizes inside Tab 5 Advanced Controls."],
       ],
@@ -211,10 +211,8 @@
   let selfAudioUrl = null;
   let activeRecMime = "";
 
-  // Podcast defaults: Word + Sentence ("both") & All ("0"), separate open vs play state
+  // Podcast queue runtime state (filters, mode & length live in appState.filters!)
   let podSubOpen = false;
-  let podMode = "both";
-  let podLen = 0;
   let podQueue = [];
   let podIdx = 0;
   let podBarOpen = false;
@@ -260,12 +258,17 @@
         dictSkill: "ALL",
         dictPos: "ALL",
         dictUnit: "ALL",
+        dictUnitBySkill: {},
         practiceSkill: "ALL",
         practicePos: "ALL",
         practiceUnit: "ALL",
+        practiceUnitBySkill: {},
         podSkill: "ALL",
         podPos: "ALL",
         podUnit: "ALL",
+        podUnitBySkill: {},
+        podMode: "both",
+        podLen: 0,
       },
       prefs: {
         theme: "auto",
@@ -287,6 +290,16 @@
     };
   }
 
+  function sanitizeFilters(rawFilters, defFilters) {
+    const f = Object.assign({}, defFilters, rawFilters && typeof rawFilters === "object" ? rawFilters : {});
+    f.dictUnitBySkill = f.dictUnitBySkill && typeof f.dictUnitBySkill === "object" ? Object.assign({}, f.dictUnitBySkill) : {};
+    f.practiceUnitBySkill = f.practiceUnitBySkill && typeof f.practiceUnitBySkill === "object" ? Object.assign({}, f.practiceUnitBySkill) : {};
+    f.podUnitBySkill = f.podUnitBySkill && typeof f.podUnitBySkill === "object" ? Object.assign({}, f.podUnitBySkill) : {};
+    f.podMode = f.podMode === "word" ? "word" : "both";
+    f.podLen = Number(f.podLen) || 0;
+    return f;
+  }
+
   function loadAppState() {
     const def = defaultAppState();
     try {
@@ -300,7 +313,7 @@
         kettle: typeof parsed.kettle === "number" ? parsed.kettle : 0,
         searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory.slice(0, MAX_SEARCH_HIST) : [],
         historyLog: Array.isArray(parsed.historyLog) ? parsed.historyLog.slice(0, MAX_STUDY_LOG) : [],
-        filters: Object.assign({}, def.filters, parsed.filters || {}),
+        filters: sanitizeFilters(parsed.filters, def.filters),
         prefs: Object.assign({}, def.prefs, parsed.prefs || {}),
       };
     } catch (_) {
@@ -433,6 +446,10 @@
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
+    // Restore remembered filter chips immediately at 0ms (even on Slow 4G!)
+    renderDictSubMenu();
+    renderPracticeSubMenu();
+    renderPodSubMenu();
     syncStickyOffsets();
     global.addEventListener("resize", syncStickyOffsets);
     bindTopBar();
@@ -561,7 +578,7 @@
       if (!btn.classList.contains("has-sub")) return;
 
       if (sk === "ALL") {
-        const suffix = pos && pos !== "ALL" ? ` · ${pos}` : "";
+        const suffix = skill === "ALL" && pos && pos !== "ALL" ? ` · ${pos}` : "";
         btn.innerHTML = `${esc("All" + suffix)} <i class="sub-arrow">▾</i>`;
         btn.classList.toggle("sub-open", Boolean(isOpen && skill === "ALL"));
       } else {
@@ -784,6 +801,7 @@
 
   function applyAllPrefs() {
     const p = appState.prefs;
+    const f = appState.filters;
     const effectiveTheme = resolveTheme(p.theme);
     lastAppliedTheme = effectiveTheme;
     const root = document.documentElement;
@@ -823,6 +841,8 @@
     syncSegActive("hintSizeSeg", "data-hsize", p.hsize);
     syncSegActive("catLimitSeg", "data-catlim", p.catLimit);
     syncSegActive("searchScopeRow", "data-scope", p.searchScope);
+    syncSegActive("podModeSeg", "data-pmode", f.podMode || "both");
+    syncSegActive("podLenSeg", "data-plen", Number(f.podLen) || 0);
     syncSearchScopeUi();
     syncStickyOffsets();
 
@@ -1331,7 +1351,7 @@
     return nowStarred;
   }
 
-  // ---------------- TAB 1: TEMPORARY GLOBAL SEARCH, HISTORY (30) & DICTIONARY ----------------
+  // ---------------- TAB 1: ONE-TIME GLOBAL SEARCH, REMEMBERED SCOPE & DICTIONARY FILTERS ----------------
   function recordSearchHistory(term) {
     const clean = (term || "").trim();
     if (clean.length < 2) return;
@@ -1467,6 +1487,8 @@
     row.querySelectorAll("[data-du]").forEach((b) => {
       b.onclick = () => {
         f.dictUnit = b.dataset.du;
+        f.dictUnitBySkill = f.dictUnitBySkill || {};
+        f.dictUnitBySkill[f.dictSkill] = f.dictUnit;
         dictSubOpen = false;
         dictPage = 1;
         saveAppState();
@@ -1539,7 +1561,7 @@
     if (rawQ) {
       const sc = appState.prefs.searchScope || "all";
       const scLbl = sc === "all" ? "all fields" : sc === "word" ? "word only" : sc === "ex" ? "sentence only" : "paraphrase";
-      $("resultMeta").textContent = `🔍 ${list.length.toLocaleString()} match${list.length === 1 ? "" : "es"} (${scLbl} · temp global)`;
+      $("resultMeta").textContent = `🔍 ${list.length.toLocaleString()} match${list.length === 1 ? "" : "es"} (${scLbl} · one-time search)`;
     } else {
       const subNote = f.dictSkill === "ALL"
         ? (f.dictPos !== "ALL" ? ` · ${f.dictPos}` : "")
@@ -1706,6 +1728,7 @@
           const val = btn.dataset.filter;
           const isSub = btn.classList.contains("has-sub");
           const f = appState.filters;
+          f.dictUnitBySkill = f.dictUnitBySkill || {};
           const alreadyActive = f.dictSkill === val;
 
           if (isSub) {
@@ -1713,7 +1736,7 @@
               dictSubOpen = !dictSubOpen;
             } else {
               f.dictSkill = val;
-              f.dictUnit = "ALL";
+              f.dictUnit = val === "ALL" ? "ALL" : (f.dictUnitBySkill[val] || "ALL");
               dictSubOpen = true;
               dictPage = 1;
             }
@@ -1847,6 +1870,8 @@
     row.querySelectorAll("[data-pu]").forEach((b) => {
       b.onclick = () => {
         f.practiceUnit = b.dataset.pu;
+        f.practiceUnitBySkill = f.practiceUnitBySkill || {};
+        f.practiceUnitBySkill[f.practiceSkill] = f.practiceUnit;
         practiceSubOpen = false;
         saveAppState();
         rebuildPracticeDeck(false);
@@ -2071,6 +2096,7 @@
           const val = btn.dataset.deck;
           const isSub = btn.classList.contains("has-sub");
           const f = appState.filters;
+          f.practiceUnitBySkill = f.practiceUnitBySkill || {};
           const alreadyActive = f.practiceSkill === val;
 
           if (isSub) {
@@ -2078,7 +2104,7 @@
               practiceSubOpen = !practiceSubOpen;
             } else {
               f.practiceSkill = val;
-              f.practiceUnit = "ALL";
+              f.practiceUnit = val === "ALL" ? "ALL" : (f.practiceUnitBySkill[val] || "ALL");
               practiceSubOpen = true;
               rebuildPracticeDeck(false);
             }
@@ -2241,7 +2267,7 @@
     card.addEventListener("lostpointercapture", endSwipe);
   }
 
-  // ---------------- PODCAST (OPEN/CLOSE BAR SEPARATE FROM PLAY/PAUSE!) ----------------
+  // ---------------- PODCAST (ALL FILTERS, MODE & LENGTH REMEMBERED!) ----------------
   function rebuildPodQueue() {
     const starred = new Set(appState.starred);
     const f = appState.filters;
@@ -2254,7 +2280,8 @@
       if (f.podUnit !== "ALL" && w.unit !== f.podUnit) return false;
       return true;
     });
-    if (podLen > 0) pool = pool.slice(0, podLen);
+    const len = Number(f.podLen) || 0;
+    if (len > 0) pool = pool.slice(0, len);
     podQueue = pool;
     if (podIdx >= podQueue.length) podIdx = 0;
     renderPodcastUi();
@@ -2327,7 +2354,7 @@
     await playAudio(item.wordAudio, null, item.word, { fromPodcast: true });
     if (!podPlaying || token !== podToken) return;
 
-    if (podMode === "both" && item.ex) {
+    if ((appState.filters.podMode || "both") === "both" && item.ex) {
       await new Promise((r) => { podTimer = setTimeout(r, 450); });
       if (!podPlaying || token !== podToken) return;
       await playAudio(item.exAudio, null, item.ex, { fromPodcast: true });
@@ -2433,6 +2460,8 @@
     row.querySelectorAll("[data-podu]").forEach((b) => {
       b.onclick = () => {
         f.podUnit = b.dataset.podu;
+        f.podUnitBySkill = f.podUnitBySkill || {};
+        f.podUnitBySkill[f.podSkill] = f.podUnit;
         podSubOpen = false;
         saveAppState();
         renderPodSubMenu();
@@ -2456,6 +2485,7 @@
     if ($("podCloseBarBtn")) $("podCloseBarBtn").onclick = closePodcastBar;
 
     const openList = () => {
+      renderPodSubMenu();
       renderPodcastUi();
       $("podcastModal").classList.remove("hidden");
       setTimeout(() => {
@@ -2479,6 +2509,7 @@
           const val = btn.dataset.pfilter;
           const isSub = btn.classList.contains("has-sub");
           const f = appState.filters;
+          f.podUnitBySkill = f.podUnitBySkill || {};
           const alreadyActive = f.podSkill === val;
 
           if (isSub) {
@@ -2486,7 +2517,7 @@
               podSubOpen = !podSubOpen;
             } else {
               f.podSkill = val;
-              f.podUnit = "ALL";
+              f.podUnit = val === "ALL" ? "ALL" : (f.podUnitBySkill[val] || "ALL");
               podSubOpen = true;
               rebuildPodQueue();
             }
@@ -2504,14 +2535,16 @@
 
     $("podModeSeg").querySelectorAll("[data-pmode]").forEach((b) => {
       b.onclick = () => {
-        podMode = b.dataset.pmode;
-        syncSegActive("podModeSeg", "data-pmode", podMode);
+        appState.filters.podMode = b.dataset.pmode === "word" ? "word" : "both";
+        saveAppState();
+        syncSegActive("podModeSeg", "data-pmode", appState.filters.podMode);
       };
     });
     $("podLenSeg").querySelectorAll("[data-plen]").forEach((b) => {
       b.onclick = () => {
-        podLen = Number(b.dataset.plen);
-        syncSegActive("podLenSeg", "data-plen", podLen);
+        appState.filters.podLen = Number(b.dataset.plen) || 0;
+        saveAppState();
+        syncSegActive("podLenSeg", "data-plen", appState.filters.podLen);
         rebuildPodQueue();
       };
     });
@@ -2728,7 +2761,7 @@
             kettle: typeof a.kettle === "number" ? a.kettle : 0,
             searchHistory: Array.isArray(a.searchHistory) ? a.searchHistory.slice(0, MAX_SEARCH_HIST) : [],
             historyLog: Array.isArray(a.historyLog) ? a.historyLog.slice(0, MAX_STUDY_LOG) : [],
-            filters: Object.assign({}, def.filters, a.filters || {}),
+            filters: sanitizeFilters(a.filters, def.filters),
             prefs: Object.assign({}, def.prefs, a.prefs || {}),
           };
           saveAppState();
