@@ -1,6 +1,6 @@
 /* ==========================================================================
-   app.js — IELTS 7.5 Tea Garden Core Engine (v2.4)
-   Persistent Filters Everywhere · One-Time Search · Zero-Leak Audio · PWA Sync
+   app.js — IELTS 7.5 Tea Garden Core Engine (v3.1)
+   Persistent Filters · Zero-Leak Audio · PWA Sync · App-Shell Scrolling
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -149,13 +149,13 @@
         ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively produce the Band 7.5 English word!"],
         ["⚡ / 🎧 / ▶️", "⚡ Auto-Plays audio; 🎧 Blind Mode hides text; ▶️ runs Auto-Shadowing with speaking pauses."],
         ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 compares whichever one you just played!"],
-        ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 🐟 +1 🌱)! 5-Min-Mix targets fading (<72%) & tricky words."],
+        ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 ❤️)! 5-Min-Mix targets fading (<72%) & tricky words."],
       ],
     },
     games: {
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ + 🐟 bonus!"],
+        ["🎮", "All 5 mini-games are tuned to Academic IELTS Band 7.5 with instant audio preloading. Score 70%+ to earn each game's daily ❤️ bonus!"],
         ["⏰", "Forgetting Curve Catch-Up rescues words dipping below 70% retention & tricky spelling traps."],
         ["🎯", "3 fresh Daily Missions rotate every day—claim rewards & finish all 3 for a 🫖 Full Daily Sweep!"],
         ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
@@ -165,9 +165,9 @@
       title: "ⓘ English Cottage Tea Garden",
       rows: [
         ["⇆", "Drag horizontally across Willow Duck Pond → 9×4 Word Meadow → Sheltered Tea Porch."],
-        ["🌸 / 💬", "Blooming Word Flowers call out words gently (max 3 bubbles) and droop if memory dips—tap to Water-by-Recall!"],
+        ["🌸 / 💬", "Blooming Word Flowers call out words gently (max 3 bubbles) and droop if memory dips—tap to care for them via a quick IELTS quiz!"],
         ["🗓️ Seasons", "Skies, weather & holiday props adapt automatically to clock, season, and calendar holidays."],
-        ["🐱", "Crumpet the Calico leads up to 10 collectible cats (limit configurable in Tab 5 Advanced Controls)."],
+        ["🐱", "Crumpet the Calico leads up to 10 collectible cats. Feed them via quick quizzes!"],
       ],
     },
   };
@@ -211,7 +211,7 @@
   let selfAudioUrl = null;
   let activeRecMime = "";
 
-  // Podcast queue runtime state (filters, mode & length live in appState.filters!)
+  // Podcast queue runtime state
   let podSubOpen = false;
   let podQueue = [];
   let podIdx = 0;
@@ -446,11 +446,13 @@
     installDoubleTapGuard();
     installDropdownDismiss();
     applyAllPrefs();
+    
     // Restore remembered filter chips immediately at 0ms (even on Slow 4G!)
     renderDictSubMenu();
     renderPracticeSubMenu();
     renderPodSubMenu();
     syncStickyOffsets();
+    
     global.addEventListener("resize", syncStickyOffsets);
     bindTopBar();
     bindNavigation();
@@ -559,7 +561,7 @@
         podSubOpen = false;
         renderPodSubMenu();
       }
-      if (searchDropOpen && !e.target.closest("#searchDropdown, #searchDropToggle")) {
+      if (searchDropOpen && !e.target.closest(".search-wrap")) {
         searchDropOpen = false;
         renderSearchDropdownState();
       }
@@ -1247,7 +1249,7 @@
     if (brewed) {
       confetti();
       playSfx("levelup");
-      showBulletin("🫖 Tea Kettle Brewed! +1 🐟 Fish Treat & +1 🌱 Seed served in your Tea Garden!", "info");
+      showBulletin("🫖 Tea Kettle Brewed! +1 ❤️ Heart served in your Tea Garden!", "info");
     }
   }
 
@@ -1390,7 +1392,6 @@
     const drop = $("searchDropdown");
     const toggle = $("searchDropToggle");
     if (drop) drop.classList.toggle("hidden", !searchDropOpen);
-    if (toggle) toggle.classList.toggle("open", searchDropOpen);
     syncSearchScopeUi();
   }
 
@@ -2482,7 +2483,6 @@
       else startPodcastPlay();
     };
     $("podPlayPauseBtn").onclick = () => (podPlaying ? pausePodcast() : startPodcastPlay());
-    if ($("podCloseBarBtn")) $("podCloseBarBtn").onclick = closePodcastBar;
 
     const openList = () => {
       renderPodSubMenu();
@@ -2571,7 +2571,7 @@
       appState.historyLog.map((ev) => {
         const d = new Date(ev.ts);
         const timeStr = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        const srcLbl = ev.s === "flower" ? "🌸 Water" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
+        const srcLbl = ev.s === "flower" ? "🌸 Care" : ev.s && ev.s.startsWith("game:") ? `🎮 ${ev.s.slice(5)}` : "🎤 Card";
         return `
           <div class="history-row">
             <div>
@@ -2614,7 +2614,7 @@
     const deepCnt = vocab.filter((w) => getCardSrs(w.id).stage >= 3).length;
 
     if ($("fcDueBadge")) $("fcDueBadge").textContent = `${fadingCnt} fading`;
-    if ($("fcFadingPill")) $("fcFadingPill").textContent = `⏳ Fading (<70%): ${fadingCnt}`;
+    if ($("fcFadingPill")) $("fcFadingPill").textContent = `⏳ Fading (&lt;70%): ${fadingCnt}`;
     if ($("fcLeechPill")) $("fcLeechPill").textContent = `🩹 Tricky (2+ misses): ${trickyCnt}`;
     if ($("fcStrongPill")) $("fcStrongPill").textContent = `🌳 Deep Memory: ${deepCnt}`;
   }
@@ -2728,7 +2728,7 @@
 
     $("exportProgressBtn").onclick = async () => {
       const payload = JSON.stringify({
-        v: 2,
+        v: 3,
         app: appState,
         garden: gardenBridge ? gardenBridge.exportState() : null,
       });
@@ -2829,11 +2829,12 @@
     const target = $(`view-${tabName}`);
     if (target) target.classList.add("active");
 
+    // Scroll inner scroll panes to top instead of the frozen global body!
+    document.querySelectorAll('.tab-scroll-body').forEach(el => el.scrollTo(0, 0));
+
     $("bottomNav").querySelectorAll(".nav-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.tab === tabName);
     });
-
-    global.scrollTo(0, 0);
 
     if (gardenBridge) gardenBridge.setActive(tabName === "garden");
     if (tabName === "practice") renderPracticeCard();
@@ -2927,6 +2928,10 @@
     getTrickyWords,
     buildWordVariants,
     isSpellingTrap,
+    getRandomWord: () => {
+      const pool = vocab.filter(w => w.wordAudio);
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    },
     getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
     getThemeMode: () => appState.prefs.theme || "auto",
     pausePodcast,

@@ -10,11 +10,11 @@
   <title>IELTS 7.5 Tea Garden · UK 🇬🇧</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23174f3b'/%3E%3Cstop offset='100%25' stop-color='%23247154'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='5' y='5' width='54' height='54' rx='11' fill='none' stroke='%23f3d37a' stroke-width='2' opacity='0.82'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Georgia,serif' font-weight='bold' font-size='23' fill='%23fff6db'%3E7.5%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./app.css?v=2.4" />
+  <link rel="stylesheet" href="./app.css?v=3.1" />
 </head>
 <body>
   <div class="app">
-    <!-- Global Top Bar: Crest + 📻 Podcast + 🐇/🐢 Speed + 🌗 Theme -->
+    <!-- Frozen Global Top Bar -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-mark">7.5</span>
@@ -36,7 +36,7 @@
       <div class="bulletin-track" id="bulletinTrack"></div>
     </div>
 
-    <!-- 📻 Sticky Global Podcast Mini-Bar -->
+    <!-- 📻 Frozen Global Podcast Mini-Bar -->
     <div class="podcast-bar hidden" id="podcastBar">
       <div class="pod-info" id="podInfoTap">
         <span class="pod-badge" id="podCounter">📻 1/15</span>
@@ -49,97 +49,103 @@
       </div>
     </div>
 
-    <!-- Document Scroll Content -->
+    <!-- App-Shell Main Stage (Zero Scroll Flicker!) -->
     <main class="content" id="mainScroll">
-      <!-- ==================== TAB 1: DICTIONARY ==================== -->
+      <!-- ==================== TAB 1: SEARCH & DICTIONARY ==================== -->
       <section class="tab-view active" id="view-dict">
-        <div class="sticky-controls">
-          <div class="search-row">
-            <div class="search-wrap">
-              <button class="search-ico-btn" id="searchFocusBtn" aria-label="Focus search and open keyboard">
-                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                  <circle cx="11" cy="11" r="7"></circle>
-                  <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
-                </svg>
-              </button>
-              <input
-                type="search"
-                id="searchInput"
-                placeholder="Search all words, 中文, paraphrase…"
-                autocomplete="off"
-                autocorrect="off"
-                spellcheck="false"
-              />
-              <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search">✕</button>
-              <button class="search-drop-btn" id="searchDropToggle" aria-label="Search options & history">▾</button>
-
-              <!-- Search Scope + Scrollable Last-30 History Dropdown -->
-              <div class="search-dropdown hidden" id="searchDropdown">
-                <div class="sd-section-label">Search Scope</div>
-                <div class="seg-group full-seg" id="searchScopeRow">
-                  <button class="seg-btn active" data-scope="all">All</button>
-                  <button class="seg-btn" data-scope="word">Word</button>
-                  <button class="seg-btn" data-scope="ex">Sentence</button>
-                  <button class="seg-btn" data-scope="para">Paraphrase</button>
-                </div>
-                <div class="sd-hist-head">
-                  <span>Recent Searches (up to 30)</span>
-                  <button class="hist-clear-btn" id="clearSearchHistBtn">Clear</button>
-                </div>
-                <div class="search-hist-list" id="searchHistoryList"></div>
-              </div>
+        <!-- Frozen Filter Bar (Uniform Across Tabs 1, 2 & 3) -->
+        <div class="tab-fixed-head">
+          <div class="tab-head-bar">
+            <div class="chip-row" id="dictFilterRow">
+              <button class="chip active has-sub" data-filter="ALL">All <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="Listening">Listen <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="Reading">Read <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="Writing">Write <i class="sub-arrow">▾</i></button>
+              <button class="chip has-sub" data-filter="Speaking">Speak <i class="sub-arrow">▾</i></button>
+              <button class="chip icon-chip" data-filter="STAR" aria-label="Starred">⭐</button>
+              <button class="chip icon-chip" data-filter="AGAIN" aria-label="Review Again">🔁</button>
+              <button class="chip icon-chip" data-filter="LEECH" aria-label="Tricky Words">🩹</button>
             </div>
             <button class="info-dot-btn" data-info="dict" aria-label="Dictionary Guide">ⓘ</button>
           </div>
-
-          <div class="chip-row" id="dictFilterRow">
-            <button class="chip active has-sub" data-filter="ALL">All <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="Listening">Listen <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="Reading">Read <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="Writing">Write <i class="sub-arrow">▾</i></button>
-            <button class="chip has-sub" data-filter="Speaking">Speak <i class="sub-arrow">▾</i></button>
-            <button class="chip icon-chip" data-filter="STAR" aria-label="Starred">⭐</button>
-            <button class="chip icon-chip" data-filter="AGAIN" aria-label="Review Again">🔁</button>
-            <button class="chip icon-chip" data-filter="LEECH" aria-label="Tricky Words">🩹</button>
-          </div>
-
           <div class="unit-strip hidden" id="dictSubMenu"></div>
         </div>
 
-        <div class="spotlight-card hidden" id="spotlightCard">
-          <div class="spot-top">
-            <div class="spot-badges">
-              <span class="spot-kicker">✨</span>
-              <span class="lvl-pill" id="spotLevel">Reading</span>
-              <span class="unit-pill hidden" id="spotUnit"></span>
+        <!-- Dedicated Scrollable Word List -->
+        <div class="tab-scroll-body dict-scroll-body" id="dictScroll">
+          <div class="spotlight-card hidden" id="spotlightCard">
+            <div class="spot-top">
+              <div class="spot-badges">
+                <span class="spot-kicker">✨</span>
+                <span class="lvl-pill" id="spotLevel">Reading</span>
+                <span class="unit-pill hidden" id="spotUnit"></span>
+              </div>
+              <button class="mini-ico-btn" id="spotNextBtn" aria-label="Random Word">🎲</button>
             </div>
-            <button class="mini-ico-btn" id="spotNextBtn" aria-label="Random Word">🎲</button>
+            <div class="spot-word" id="spotWord"></div>
+            <div class="spot-anatomy" id="spotAnatomy"></div>
+            <div class="spot-para hidden" id="spotPara"></div>
+            <div class="spot-zh" id="spotZh"></div>
+            <div class="spot-ex" id="spotEx"></div>
+            <div class="spot-actions">
+              <button class="audio-btn primary ico-only" id="spotPlayWord" aria-label="Play word">
+                <span class="wave-bars"><i></i><i></i><i></i></span>
+                <span>🔊</span>
+              </button>
+              <button class="audio-btn ico-only" id="spotPlayEx" aria-label="Play sentence">
+                <span class="wave-bars"><i></i><i></i><i></i></span>
+                <span>💬</span>
+              </button>
+            </div>
           </div>
-          <div class="spot-word" id="spotWord"></div>
-          <div class="spot-anatomy" id="spotAnatomy"></div>
-          <div class="spot-para hidden" id="spotPara"></div>
-          <div class="spot-zh" id="spotZh"></div>
-          <div class="spot-ex" id="spotEx"></div>
-          <div class="spot-actions">
-            <button class="audio-btn primary ico-only" id="spotPlayWord" aria-label="Play word">
-              <span class="wave-bars"><i></i><i></i><i></i></span>
-              <span>🔊</span>
-            </button>
-            <button class="audio-btn ico-only" id="spotPlayEx" aria-label="Play sentence">
-              <span class="wave-bars"><i></i><i></i><i></i></span>
-              <span>💬</span>
-            </button>
-          </div>
+
+          <div class="result-meta" id="resultMeta"></div>
+          <div class="word-list" id="wordList"></div>
+          <button class="load-more-btn hidden" id="loadMoreBtn">Load more…</button>
         </div>
 
-        <div class="result-meta" id="resultMeta"></div>
-        <div class="word-list" id="wordList"></div>
-        <button class="load-more-btn hidden" id="loadMoreBtn">Load more…</button>
+        <!-- Frozen Bottom Search Dock (Right Above Tab Footer!) -->
+        <div class="search-dock">
+          <div class="search-wrap">
+            <button class="search-ico-btn" id="searchFocusBtn" aria-label="Focus search and open keyboard">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+              </svg>
+            </button>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search all words, 中文, paraphrase…"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search">✕</button>
+            <button class="search-drop-btn" id="searchDropToggle" aria-label="Search options & history">▴</button>
+
+            <!-- Upward-Opening Search Scope + Last-30 History Dropdown -->
+            <div class="search-dropdown hidden" id="searchDropdown">
+              <div class="sd-section-label">Search Scope</div>
+              <div class="seg-group full-seg" id="searchScopeRow">
+                <button class="seg-btn active" data-scope="all">All</button>
+                <button class="seg-btn" data-scope="word">Word</button>
+                <button class="seg-btn" data-scope="ex">Sentence</button>
+                <button class="seg-btn" data-scope="para">Paraphrase</button>
+              </div>
+              <div class="sd-hist-head">
+                <span>Recent Searches (up to 30)</span>
+                <button class="hist-clear-btn" id="clearSearchHistBtn">Clear</button>
+              </div>
+              <div class="search-hist-list" id="searchHistoryList"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== TAB 2: READ ALOUD & SHADOWING ==================== -->
       <section class="tab-view" id="view-practice">
-        <div class="sticky-controls practice-sticky">
+        <div class="tab-fixed-head practice-head">
           <div class="tab-head-bar">
             <div class="chip-row" id="practiceFilterRow">
               <button class="chip active has-sub" data-deck="ALL">All <i class="sub-arrow">▾</i></button>
@@ -166,94 +172,95 @@
           </div>
         </div>
 
-        <div class="daily-strip compact">
-          <div class="daily-strip-top">
-            <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
-            <div class="daily-pills-right">
-              <span class="kettle-pill" id="kettleBadge" title="Tea Kettle Brew bonus every 15 reviews">🫖 0/15</span>
-              <span class="streak-pill" id="streakBadge">🔥 0</span>
+        <div class="tab-scroll-body" id="practiceScroll">
+          <div class="daily-strip compact">
+            <div class="daily-strip-top">
+              <span class="daily-title">🎯 <strong id="dailyCountText">0/15</strong></span>
+              <div class="daily-pills-right">
+                <span class="kettle-pill" id="kettleBadge" title="Tea Kettle Brew +1 ❤️ every 15 reviews">🫖 0/15</span>
+                <span class="streak-pill" id="streakBadge">🔥 0</span>
+              </div>
+            </div>
+            <div class="daily-track">
+              <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
             </div>
           </div>
-          <div class="daily-track">
-            <div class="daily-fill" id="dailyFill" style="width: 0%"></div>
+
+          <div class="card-stage">
+            <article class="study-card" id="studyCard">
+              <div class="swipe-overlay left" id="stampLeft">
+                <span class="so-ico">🔁</span>
+                <strong>REVIEW</strong>
+              </div>
+              <div class="swipe-overlay right" id="stampRight">
+                <span class="so-ico">✅</span>
+                <strong>KNOWN!</strong>
+              </div>
+
+              <div class="card-top-row">
+                <span class="lvl-pill" id="cardLevel">Reading</span>
+                <span class="unit-pill hidden" id="cardUnitPill"></span>
+                <span class="pos-tag" id="cardPos">n.</span>
+                <span class="srs-dot" id="cardSrsDot" title="SRS Stage">🌱</span>
+                <span class="mem-pill hidden" id="cardMemPill" title="Ebbinghaus Retention">🧠 100%</span>
+                <span class="leech-pill hidden" id="cardLeechPill" title="Tricky word (missed 2+ times)">🩹</span>
+                <button class="star-btn" id="cardStarBtn" aria-label="Star word">☆</button>
+              </div>
+
+              <div class="card-main" id="cardRevealArea">
+                <div class="card-word-wrap" id="cardWord"></div>
+                <div id="cardAnatomy"></div>
+                <div class="recall-prompt hidden" id="recallPrompt"></div>
+                <p class="blind-hint hidden" id="blindHint">🎧</p>
+
+                <div class="card-audio-row compact-icons">
+                  <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Play word">
+                    <span class="wave-bars"><i></i><i></i><i></i></span>
+                    <span>🔊</span>
+                  </button>
+                  <button class="audio-btn big-ico" id="cardPlayEx" aria-label="Play sentence">
+                    <span class="wave-bars"><i></i><i></i><i></i></span>
+                    <span>💬</span>
+                  </button>
+                  <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Record voice">🎤</button>
+                  <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Play your voice">🗣️</button>
+                  <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Compare native vs self">🔁</button>
+                </div>
+
+                <div class="echo-status hidden" id="echoStatus"></div>
+                <div class="shadow-status hidden" id="shadowStatus">🎙️</div>
+
+                <div class="card-answer hidden" id="cardAnswer">
+                  <div class="card-zh" id="cardZh"></div>
+                  <div class="card-para hidden" id="cardPara"></div>
+                  <div class="card-ex" id="cardEx"></div>
+                </div>
+
+                <button class="reveal-btn icon-reveal" id="revealBtn" aria-label="Show answer">👀</button>
+              </div>
+            </article>
           </div>
+
+          <div class="rate-row">
+            <button class="rate-btn nav" id="prevCardBtn" aria-label="Previous card">‹</button>
+            <button class="rate-btn again" id="markAgainBtn" aria-label="Review again">🔁</button>
+            <button class="rate-btn good" id="markKnownBtn" aria-label="Known">✅</button>
+            <button class="rate-btn nav" id="nextCardBtn" aria-label="Next card">›</button>
+          </div>
+
+          <button class="quick-mix-btn bottom-mix" id="quickMixBtn">
+            <span class="qm-left">
+              <strong>⚡ 5-Min-Mix</strong>
+              <span id="dueCountBadge">Ebbinghaus Tipping-Point · 15</span>
+            </span>
+            <span class="qm-go">▶</span>
+          </button>
         </div>
-
-        <div class="card-stage">
-          <article class="study-card" id="studyCard">
-            <div class="swipe-overlay left" id="stampLeft">
-              <span class="so-ico">🔁</span>
-              <strong>REVIEW</strong>
-            </div>
-            <div class="swipe-overlay right" id="stampRight">
-              <span class="so-ico">✅</span>
-              <strong>KNOWN!</strong>
-            </div>
-
-            <div class="card-top-row">
-              <span class="lvl-pill" id="cardLevel">Reading</span>
-              <span class="unit-pill hidden" id="cardUnitPill"></span>
-              <span class="pos-tag" id="cardPos">n.</span>
-              <span class="srs-dot" id="cardSrsDot" title="SRS Stage">🌱</span>
-              <span class="mem-pill hidden" id="cardMemPill" title="Ebbinghaus Retention">🧠 100%</span>
-              <span class="leech-pill hidden" id="cardLeechPill" title="Tricky word (missed 2+ times)">🩹</span>
-              <button class="star-btn" id="cardStarBtn" aria-label="Star word">☆</button>
-            </div>
-
-            <div class="card-main" id="cardRevealArea">
-              <div class="card-word-wrap" id="cardWord"></div>
-              <div id="cardAnatomy"></div>
-              <div class="recall-prompt hidden" id="recallPrompt"></div>
-              <p class="blind-hint hidden" id="blindHint">🎧</p>
-
-              <div class="card-audio-row compact-icons">
-                <button class="audio-btn primary big-ico" id="cardPlayWord" aria-label="Play word">
-                  <span class="wave-bars"><i></i><i></i><i></i></span>
-                  <span>🔊</span>
-                </button>
-                <button class="audio-btn big-ico" id="cardPlayEx" aria-label="Play sentence">
-                  <span class="wave-bars"><i></i><i></i><i></i></span>
-                  <span>💬</span>
-                </button>
-                <button class="audio-btn echo-ico" id="cardRecordBtn" aria-label="Record voice">🎤</button>
-                <button class="audio-btn echo-self hidden" id="echoPlaySelfBtn" aria-label="Play your voice">🗣️</button>
-                <button class="audio-btn echo-cmp hidden" id="echoReplayBtn" aria-label="Compare native vs self">🔁</button>
-              </div>
-
-              <div class="echo-status hidden" id="echoStatus"></div>
-              <div class="shadow-status hidden" id="shadowStatus">🎙️</div>
-
-              <div class="card-answer hidden" id="cardAnswer">
-                <div class="card-zh" id="cardZh"></div>
-                <div class="card-para hidden" id="cardPara"></div>
-                <div class="card-ex" id="cardEx"></div>
-              </div>
-
-              <button class="reveal-btn icon-reveal" id="revealBtn" aria-label="Show answer">👀</button>
-            </div>
-          </article>
-        </div>
-
-        <div class="rate-row">
-          <button class="rate-btn nav" id="prevCardBtn" aria-label="Previous card">‹</button>
-          <button class="rate-btn again" id="markAgainBtn" aria-label="Review again">🔁</button>
-          <button class="rate-btn good" id="markKnownBtn" aria-label="Known">✅</button>
-          <button class="rate-btn nav" id="nextCardBtn" aria-label="Next card">›</button>
-        </div>
-
-        <button class="quick-mix-btn bottom-mix" id="quickMixBtn">
-          <span class="qm-left">
-            <strong>⚡ 5-Min-Mix</strong>
-            <span id="dueCountBadge">Ebbinghaus Tipping-Point · 15</span>
-          </span>
-          <span class="qm-go">▶</span>
-        </button>
       </section>
 
-      <!-- ==================== TAB 3 (CENTER): FILTERS -> GAMES -> CATCH-UP -> MISSIONS -> ACHIEVEMENTS ==================== -->
+      <!-- ==================== TAB 3 (CENTER): GAMES, CATCH-UP, MISSIONS & BADGES ==================== -->
       <section class="tab-view" id="view-games">
-        <!-- 1. Sticky Filters -->
-        <div class="sticky-controls games-sticky">
+        <div class="tab-fixed-head">
           <div class="tab-head-bar">
             <div class="chip-row" id="gameLevelRow">
               <button class="chip active has-sub" data-glvl="ALL">All <i class="sub-arrow">▾</i></button>
@@ -270,125 +277,125 @@
           <div class="unit-strip hidden" id="gameSubMenu"></div>
         </div>
 
-        <!-- 2. IELTS Mini-Games -->
-        <div class="game-grid">
-          <button class="game-tile" id="launchClozeBtn">
-            <span class="gt-ico">🧩</span>
-            <div class="gt-body">
-              <div class="gt-title-line">
-                <strong>Gap-Fill Cloze</strong>
-                <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️ +1 🐟 (70%+)</span>
+        <div class="tab-scroll-body" id="gamesScroll">
+          <!-- IELTS Mini-Games (Max +1 ❤️ per game per day at 70%+) -->
+          <div class="game-grid">
+            <button class="game-tile" id="launchClozeBtn">
+              <span class="gt-ico">🧩</span>
+              <div class="gt-body">
+                <div class="gt-title-line">
+                  <strong>Gap-Fill Cloze</strong>
+                  <span class="daily-reward-tag" id="badgeCloze">🎁 +1 ❤️ (70%+)</span>
+                </div>
+                <span>Band 7.5 context · 8 questions</span>
               </div>
-              <span>Band 7.5 context · +2 🌱 +3 💧</span>
-            </div>
-            <span class="gt-go">›</span>
-          </button>
+              <span class="gt-go">›</span>
+            </button>
 
-          <button class="game-tile" id="launchParaBtn">
-            <span class="gt-ico">⇄</span>
-            <div class="gt-body">
-              <div class="gt-title-line">
-                <strong>Paraphrase &amp; POS Blitz</strong>
-                <span class="daily-reward-tag" id="badgePara">🎁 +1 ❤️ +1 🐟 (70%+)</span>
+            <button class="game-tile" id="launchParaBtn">
+              <span class="gt-ico">⇄</span>
+              <div class="gt-body">
+                <div class="gt-title-line">
+                  <strong>Paraphrase &amp; POS Blitz</strong>
+                  <span class="daily-reward-tag" id="badgePara">🎁 +1 ❤️ (70%+)</span>
+                </div>
+                <span>Reading &amp; Writing upgrades · 8 questions</span>
               </div>
-              <span>Reading &amp; Writing upgrades · +2 🌱 +2 💧</span>
-            </div>
-            <span class="gt-go">›</span>
-          </button>
+              <span class="gt-go">›</span>
+            </button>
 
-          <button class="game-tile" id="launchListenBtn">
-            <span class="gt-ico">🎧</span>
-            <div class="gt-body">
-              <div class="gt-title-line">
-                <strong>Listening Trap Blitz</strong>
-                <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️ +1 🐟 (70%+)</span>
+            <button class="game-tile" id="launchListenBtn">
+              <span class="gt-ico">🎧</span>
+              <div class="gt-body">
+                <div class="gt-title-line">
+                  <strong>Listening Trap Blitz</strong>
+                  <span class="daily-reward-tag" id="badgeListen">🎁 +1 ❤️ (70%+)</span>
+                </div>
+                <span>British RP ear recognition · 8 questions</span>
               </div>
-              <span>British RP ear recognition · +2 🌱 +3 💧</span>
-            </div>
-            <span class="gt-go">›</span>
-          </button>
+              <span class="gt-go">›</span>
+            </button>
 
-          <button class="game-tile" id="launchSpellBtn">
-            <span class="gt-ico">⌨️</span>
-            <div class="gt-body">
-              <div class="gt-title-line">
-                <strong>Spelling Challenge</strong>
-                <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️ +1 🐟 (70%+)</span>
+            <button class="game-tile" id="launchSpellBtn">
+              <span class="gt-ico">⌨️</span>
+              <div class="gt-body">
+                <div class="gt-title-line">
+                  <strong>Spelling Challenge</strong>
+                  <span class="daily-reward-tag" id="badgeSpell">🎁 +1 ❤️ (70%+)</span>
+                </div>
+                <span>Pure dictation &amp; trap mastery · 8 questions</span>
               </div>
-              <span>Pure dictation &amp; trap mastery · +3 🌱 +2 💧</span>
-            </div>
-            <span class="gt-go">›</span>
-          </button>
+              <span class="gt-go">›</span>
+            </button>
 
-          <button class="game-tile" id="launchSentenceBtn">
-            <span class="gt-ico">🫧</span>
-            <div class="gt-body">
-              <div class="gt-title-line">
-                <strong>Sentence Builder</strong>
-                <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️ +1 🐟 (70%+)</span>
+            <button class="game-tile" id="launchSentenceBtn">
+              <span class="gt-ico">🫧</span>
+              <div class="gt-body">
+                <div class="gt-title-line">
+                  <strong>Sentence Builder</strong>
+                  <span class="daily-reward-tag" id="badgeSentence">🎁 +1 ❤️ (70%+)</span>
+                </div>
+                <span>Word-order chunks · 8 questions</span>
               </div>
-              <span>Word-order chunks · +3 🌱 +3 💧</span>
+              <span class="gt-go">›</span>
+            </button>
+          </div>
+
+          <!-- Forgetting Curve Catch-Up (Also +1 ❤️ daily at 70%+) -->
+          <div class="stats-card catchup-card" id="gamesCatchupCard">
+            <div class="heatmap-head">
+              <h3>⏰ Forgetting Curve Catch-Up</h3>
+              <span class="daily-reward-tag" id="badgeCatchup">🎁 +1 ❤️ (70%+)</span>
             </div>
-            <span class="gt-go">›</span>
-          </button>
-        </div>
+            <p class="stats-sub" id="catchupMsg" style="margin-bottom:8px;">
+              Review words slipping below 70% retention before they fade!
+            </p>
+            <div class="daily-track" style="margin-bottom:9px;">
+              <div class="daily-fill" id="catchupBarFill" style="width:100%"></div>
+            </div>
+            <div class="catchup-actions">
+              <button class="cat-btn" id="launchCatchupBtn">⚡ Rescue Fading Mix</button>
+              <button class="cat-btn secondary" id="launchTrapRescueBtn">🩹 Spelling Trap Rescue</button>
+            </div>
+          </div>
 
-        <!-- 3. Forgetting Curve Catch-Up -->
-        <div class="stats-card catchup-card" id="gamesCatchupCard">
-          <div class="heatmap-head">
-            <h3>⏰ Forgetting Curve Catch-Up</h3>
-            <span class="heatmap-tip" id="catchupMetaPill">0 fading</span>
+          <!-- Daily Missions (+2 ❤️ +2 🌱 each · Exclusive 🌱 Seed Channel!) -->
+          <div class="stats-card missions-card" id="gamesMissionsCard">
+            <div class="heatmap-head">
+              <h3>🎯 Daily Tea-Garden Missions</h3>
+              <span class="heatmap-tip" id="missionsProgressPill">0/3</span>
+            </div>
+            <div class="mission-list" id="missionsBody"></div>
+            <button class="sweep-bonus-btn hidden" id="claimSweepBtn">
+              🫖 All 3 Missions Complete — Claim Sweep Bonus (+2 ❤️ +1 🌱)!
+            </button>
           </div>
-          <p class="stats-sub" id="catchupMsg" style="margin-bottom:8px;">
-            Review words slipping below 70% retention before they fade!
-          </p>
-          <div class="daily-track" style="margin-bottom:9px;">
-            <div class="daily-fill" id="catchupBarFill" style="width:100%"></div>
-          </div>
-          <div class="catchup-actions">
-            <button class="cat-btn" id="launchCatchupBtn">⚡ Rescue Fading Mix</button>
-            <button class="cat-btn secondary" id="launchTrapRescueBtn">🩹 Spelling Trap Rescue</button>
-          </div>
-        </div>
 
-        <!-- 4. Daily Missions -->
-        <div class="stats-card missions-card" id="gamesMissionsCard">
-          <div class="heatmap-head">
-            <h3>🎯 Daily Tea-Garden Missions</h3>
-            <span class="heatmap-tip" id="missionsProgressPill">0/3</span>
+          <!-- Achievements -->
+          <div class="stats-card games-achieve-card">
+            <div class="heatmap-head">
+              <h3>🏆 Tea-Garden Badges</h3>
+              <span class="heatmap-tip" id="achieveProgressPill">0/8</span>
+            </div>
+            <div id="achieveBody"></div>
           </div>
-          <div class="mission-list" id="missionsBody"></div>
-          <button class="sweep-bonus-btn hidden" id="claimSweepBtn">
-            🫖 All 3 Missions Complete — Claim Sweep Bonus (+3 ❤️ +2 🐟 +2 🌱)!
-          </button>
-        </div>
-
-        <!-- 5. Achievements -->
-        <div class="stats-card games-achieve-card">
-          <div class="heatmap-head">
-            <h3>🏆 Tea-Garden Badges</h3>
-            <span class="heatmap-tip" id="achieveProgressPill">0/8</span>
-          </div>
-          <div id="achieveBody"></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: ENGLISH COTTAGE TEA GARDEN ==================== -->
+      <!-- ==================== TAB 4: ENGLISH COTTAGE TEA GARDEN (ULTRA-CLEAN 2-PILL HUD!) ==================== -->
       <section class="tab-view garden-tab" id="view-garden">
         <div class="garden-card full-garden" id="gardenCardWrap">
           <div class="garden-top-bar">
             <div class="garden-res compact">
               <span class="res-pill heart" id="heartCountPill">❤️ 0</span>
-              <span class="res-pill food" id="foodCountPill">🐟 0</span>
               <span class="res-pill seed" id="seedCountPill">🌱 3</span>
-              <span class="res-pill water" id="waterCountPill">💧 3</span>
-              <span class="res-pill harmony" id="harmonyPill">🫖 100%</span>
             </div>
 
             <div class="garden-header-icons">
               <button class="gh-ico-btn" id="openCatRosterBtn" aria-label="Cat House">
                 🐾<em class="mini-cnt" id="activeCatsBadge">0/5</em>
               </button>
+              <button class="gh-ico-btn" id="postcardBtn" aria-label="British Word Postcard">💌</button>
               <button class="gh-ico-btn" id="weatherToggleBtn" aria-label="Sky & Weather">🌤️</button>
               <button class="gh-ico-btn clean hidden" id="cleanAllMessBtn" aria-label="Sweep messes">
                 🧹<em class="mini-cnt" id="messCountBadge">0</em>
@@ -411,7 +418,7 @@
       </section>
 
       <!-- ==================== TAB 5: PROGRESS & SETTINGS ==================== -->
-      <section class="tab-view" id="view-stats">
+      <section class="tab-view stats-tab" id="view-stats">
         <div class="stats-hero">
           <div class="hero-metric">
             <span class="hero-num" id="statStreak">0</span>
@@ -528,7 +535,7 @@
           </div>
           <div class="adv-drawer hidden" id="advControlsDrawer">
             <div class="display-row">
-              <span class="disp-lbl">🤚 Audio Button Side</span>
+              <span class="disp-lbl">🤚 Dictionary Audio Side</span>
               <div class="seg-group" id="handSeg">
                 <button class="seg-btn active" data-hand="right">Right</button>
                 <button class="seg-btn" data-hand="left">Left</button>
@@ -625,11 +632,11 @@
             </p>
             <div class="cheat-grid">
               <button class="cheat-btn" id="cheatAddHearts">❤️ +30 Hearts</button>
-              <button class="cheat-btn" id="cheatAddFood">🐟 +10 Fish Treats</button>
-              <button class="cheat-btn" id="cheatAddGarden">🌱 +10 Seeds &amp; 💧</button>
+              <button class="cheat-btn" id="cheatAddGarden">🌱 +10 Seeds</button>
               <button class="cheat-btn accent" id="cheatUnlockAllCats">🐱 All 10 Cats</button>
               <button class="cheat-btn" id="cheatUnlockAchieve">🏆 All Badges</button>
               <button class="cheat-btn" id="cheatToggleRain">🌧️ Rain On/Off</button>
+              <button class="cheat-btn" id="cheatCleanMesses">🧹 Sweep Messes</button>
               <button class="cheat-btn warn" id="cheatNextDay">⏩ +1 Day Forward</button>
               <button class="cheat-btn" id="cheatResetDay">🔄 Reset Clock</button>
             </div>
@@ -768,8 +775,8 @@
 
   <div class="confetti-layer" id="confettiLayer"></div>
 
-  <script src="./garden_art.js?v=2.4"></script>
-  <script src="./app.js?v=2.4"></script>
-  <script src="./garden.js?v=2.4"></script>
+  <script src="./garden_art.js?v=3.1"></script>
+  <script src="./app.js?v=3.1"></script>
+  <script src="./garden.js?v=3.1"></script>
 </body>
 </html>
