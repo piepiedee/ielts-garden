@@ -1,6 +1,6 @@
 /* ==========================================================================
-   garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v2.4)
-   Persistent Filters Everywhere · Crash-Proof Canvas · >=70% Daily Bonus
+   garden.js — Tea Garden AI, Catch-Up, Daily Missions & IELTS Mini-Games (v3.1)
+   Learning-First Economy · 1-Question Care Quizzes · Strict Mission Channels
    ========================================================================== */
 (function (global) {
   "use strict";
@@ -43,7 +43,7 @@
     "🫖 Cozy teacup weather—cats are purring dry on the veranda!",
   ];
 
-  // 10 Distinct British Tea-Garden Cats (Crumpet the Calico is the Free Starter!)
+  // 10 Distinct British Tea-Garden Cats
   const PET_CATALOG = [
     {
       id: "crumpet",
@@ -224,138 +224,56 @@
     { key: "camellia", ico: "🌺", name: "Tea Camellia" },
   ];
 
-  // Rich Rotating Daily Missions Pool (3 balanced missions picked per day!)
+  // Exclusive Daily Mission Channel (The ONLY way to earn Seeds!)
   const MISSION_POOL = [
     {
-      id: "listen_round",
-      group: "game",
-      ico: "🎧",
-      title: "British Ear",
-      desc: "Complete 1 round of Listening Trap Blitz",
-      target: 1,
-      rewardText: "+2 ❤️ +1 🐟",
-      grant: (s) => { s.hearts += 2; s.food += 1; },
-      action: { type: "game", mode: "listen" },
-    },
-    {
-      id: "spell_ace",
-      group: "game",
-      ico: "⌨️",
-      title: "Precision Speller",
-      desc: "Score 6+ in Spelling Challenge",
-      target: 1,
+      id: "game_champ",
+      ico: "🎮",
+      title: "IELTS Champion",
+      desc: "Pass 3 mini-games (70%+ score)",
+      target: 3,
       rewardText: "+2 ❤️ +2 🌱",
       grant: (s) => { s.hearts += 2; s.seeds += 2; },
-      action: { type: "game", mode: "spell" },
     },
     {
-      id: "para_master",
-      group: "game",
-      ico: "⇄",
-      title: "Paraphrase Pro",
-      desc: "Get 6 Paraphrase questions right",
-      target: 6,
-      rewardText: "+2 ❤️ +2 💧",
-      grant: (s) => { s.hearts += 2; s.water += 2; },
-      action: { type: "game", mode: "para" },
-    },
-    {
-      id: "sentence_arch",
-      group: "game",
-      ico: "🫧",
-      title: "Band 7.5 Architect",
-      desc: "Assemble 5 sentences in Sentence Builder",
-      target: 5,
-      rewardText: "+2 ❤️ +2 💧",
-      grant: (s) => { s.hearts += 2; s.water += 2; },
-      action: { type: "game", mode: "sentence" },
-    },
-    {
-      id: "rescue_fading",
-      group: "memory",
+      id: "word_rescue",
       ico: "🧠",
-      title: "Beat the Curve",
-      desc: "Answer 5 Catch-Up, Tricky, or Cloze items",
-      target: 5,
-      rewardText: "+3 ❤️ +1 🐟",
-      grant: (s) => { s.hearts += 3; s.food += 1; },
-      action: { type: "catchup" },
-    },
-    {
-      id: "combo_4",
-      group: "memory",
-      ico: "🔥",
-      title: "Flow State",
-      desc: "Reach a 🔥 ×4 streak inside any game",
-      target: 1,
+      title: "Active Recall",
+      desc: "Practise or rescue 20 IELTS words",
+      target: 20,
       rewardText: "+2 ❤️ +2 🌱",
       grant: (s) => { s.hearts += 2; s.seeds += 2; },
-      action: { type: "game", mode: "cloze" },
     },
     {
-      id: "shadow_8",
-      group: "memory",
-      ico: "🎙️",
-      title: "Shadow Speaker",
-      desc: "Practise 8 cards in Read Aloud",
-      target: 8,
-      rewardText: "+2 ❤️ +1 🐟",
-      grant: (s) => { s.hearts += 2; s.food += 1; },
-      action: { type: "tab", tab: "practice" },
-    },
-    {
-      id: "variety_2",
-      group: "memory",
-      ico: "☕",
-      title: "IELTS Sampler",
-      desc: "Play 2 different mini-games today",
-      target: 2,
-      rewardText: "+3 ❤️ +2 🐟",
-      grant: (s) => { s.hearts += 3; s.food += 2; },
-      action: { type: "game", mode: "cloze" },
-    },
-    {
-      id: "flower_care",
-      group: "garden",
-      ico: "🌸",
-      title: "Memory Gardener",
-      desc: "Plant or Water-by-Recall 1 Word Flower",
-      target: 1,
-      rewardText: "+2 ❤️ +1 🐟",
-      grant: (s) => { s.hearts += 2; s.food += 1; },
-      action: { type: "tab", tab: "garden" },
-    },
-    {
-      id: "cat_host",
-      group: "garden",
-      ico: "🐱",
-      title: "Tea-Time Host",
-      desc: "Feed any Tea-Garden cat 2 treats today",
+      id: "hard_mode",
+      ico: "✍️",
+      title: "Precision Mode",
+      desc: "Play 2 rounds of Spelling or Sentence Builder",
       target: 2,
       rewardText: "+2 ❤️ +2 🌱",
       grant: (s) => { s.hearts += 2; s.seeds += 2; },
-      action: { type: "tab", tab: "garden" },
-    },
+    }
   ];
 
+  // Achievements only reward Hearts (and unlock guests)
   const ACHIEVEMENTS = [
     {
       id: "first_bloom",
       ico: "🌸",
       title: "First Word Bloom",
       desc: "Plant & water your first Ebbinghaus Word Flower.",
-      rewardText: "+1 🐟 +2 🌱",
+      rewardText: "+3 ❤️",
       check: (s) => (s.stats.flowersPlanted || 0) >= 1,
-      grant: (s) => { s.food += 1; s.seeds += 2; },
+      grant: (s) => { s.hearts += 3; },
     },
     {
       id: "tea_party",
       ico: "🐸",
       title: "Pondside Purr Party",
       desc: "Have 2 or more cats roaming the garden together.",
-      rewardText: "+3 ❤️ · Unlocks Pond Frog 🐸",
+      rewardText: "+4 ❤️ · Unlocks Pond Frog 🐸",
       check: (s) => s.activePets.length >= 2,
-      grant: (s) => { s.hearts += 3; s.wildlife.frog = true; },
+      grant: (s) => { s.hearts += 4; s.wildlife.frog = true; },
     },
     {
       id: "scholar_streak",
@@ -371,45 +289,45 @@
       ico: "🐇",
       title: "Starlight Wish",
       desc: "Tap a falling Shooting Star during Twilight/Night.",
-      rewardText: "+4 ❤️ +2 💧 · Unlocks Meadow Bunny 🐇",
+      rewardText: "+4 ❤️ · Unlocks Meadow Bunny 🐇",
       check: (s) => (s.stats.starsCaught || 0) >= 1,
-      grant: (s) => { s.hearts += 4; s.water += 2; s.wildlife.bunny = true; },
+      grant: (s) => { s.hearts += 4; s.wildlife.bunny = true; },
     },
     {
       id: "spelling_ace",
       ico: "⌨️",
       title: "Spelling Bee Ace",
       desc: "Score 75%+ in the dedicated Spelling Challenge.",
-      rewardText: "+3 ❤️ +2 🐟",
+      rewardText: "+3 ❤️",
       check: (s) => (s.stats.spellAces || 0) >= 1,
-      grant: (s) => { s.hearts += 3; s.food += 2; },
+      grant: (s) => { s.hearts += 3; },
     },
     {
       id: "sparkle_caretaker",
       ico: "✨",
       title: "Royal Cat Host",
       desc: "Feed any cat 3× in a single day for sparkle aura.",
-      rewardText: "+3 ❤️ +2 🌱",
+      rewardText: "+4 ❤️",
       check: (s) => Object.values(s.petStates).some((p) => p.fedToday >= 3),
-      grant: (s) => { s.hearts += 3; s.seeds += 2; },
+      grant: (s) => { s.hearts += 4; },
     },
     {
       id: "neat_gardener",
       ico: "🧹",
       title: "Spotless Veranda",
       desc: "Sweep 2 garden messes or boop cat noses 5×.",
-      rewardText: "+2 ❤️ +2 🐟",
+      rewardText: "+3 ❤️",
       check: (s) => (s.stats.messesCleaned || 0) >= 2 || (s.stats.noseBoops || 0) >= 5,
-      grant: (s) => { s.hearts += 2; s.food += 2; },
+      grant: (s) => { s.hearts += 3; },
     },
     {
       id: "daily_sweep_master",
       ico: "🫖",
       title: "Daily Sweep Master",
       desc: "Complete & claim all 3 Daily Missions in a single day.",
-      rewardText: "+4 ❤️ +3 🌱",
+      rewardText: "+5 ❤️",
       check: (s) => (s.stats.sweepsCompleted || 0) >= 1,
-      grant: (s) => { s.hearts += 4; s.seeds += 3; },
+      grant: (s) => { s.hearts += 5; },
     },
   ];
 
@@ -426,31 +344,10 @@
     return `${y}-${m}-${day}`;
   }
 
-  function hashDaySeed(dayKey) {
-    let h = 2166136261;
-    for (let i = 0; i < dayKey.length; i++) {
-      h ^= dayKey.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function pickDailyMissionIds(dayKey) {
-    const seed = hashDaySeed(dayKey);
-    const gGame = MISSION_POOL.filter((m) => m.group === "game");
-    const gMem = MISSION_POOL.filter((m) => m.group === "memory");
-    const gGar = MISSION_POOL.filter((m) => m.group === "garden");
-    return [
-      gGame[seed % gGame.length].id,
-      gMem[(seed >>> 4) % gMem.length].id,
-      gGar[(seed >>> 8) % gGar.length].id,
-    ];
-  }
-
   function createDailyMissionsState(dayKey) {
     return {
       dayKey,
-      ids: pickDailyMissionIds(dayKey),
+      ids: ["game_champ", "word_rescue", "hard_mode"],
       progress: {},
       claimed: {},
       gamesPlayedSet: [],
@@ -477,9 +374,7 @@
 
     return {
       hearts: 0,
-      food: 3,
       seeds: 3,
-      water: 3,
       skyMode: "auto",
       rain: false,
       dayOffset: 0,
@@ -529,7 +424,7 @@
         parsed.dailyMissions || {}
       );
       if (!Array.isArray(merged.dailyMissions.ids) || merged.dailyMissions.ids.length !== 3) {
-        merged.dailyMissions.ids = pickDailyMissionIds(merged.lastDayKey || def.lastDayKey);
+        merged.dailyMissions.ids = ["game_champ", "word_rescue", "hard_mode"];
       }
       if (!Array.isArray(merged.dailyMissions.gamesPlayedSet)) merged.dailyMissions.gamesPlayedSet = [];
       merged.wildlife = Object.assign({}, def.wildlife, parsed.wildlife || {});
@@ -599,6 +494,7 @@
 
   let gameSubOpen = false;
   let activeGame = null;
+  let careQuizFails = 0;
 
   function $(id) {
     return document.getElementById(id);
@@ -680,13 +576,13 @@
     if (sulkingNames.length) {
       return {
         tone: "danger",
-        text: `😿 ${sulkingNames.join(", ")} popped next door for biscuits — open 🐾 Cat House to lure back with 1 🐟!`,
+        text: `😿 ${sulkingNames.join(", ")} popped next door for biscuits — open 🐾 Cat House to lure back with a quick quiz!`,
       };
     }
     if (crankyNames.length) {
       return {
         tone: "alert",
-        text: `🍽️ ${crankyNames.join(", ")} looks peckish today! Tap a cat in your Tea Garden to feed 🐟.`,
+        text: `🍽️ ${crankyNames.join(", ")} looks peckish today! Tap a cat in your Tea Garden to feed.`,
       };
     }
 
@@ -786,10 +682,6 @@
         getVirtualNowMs: () => virtualNowMs(state.dayOffset),
         getUrgentNews,
         grantKettleBonus: () => {
-          state.food += 1;
-          state.seeds += 1;
-          saveState();
-          renderResourceBar();
           Object.values(runtimePets).forEach((rp) => {
             rp.boopTimer = 2.8;
             rp.action = "play";
@@ -902,12 +794,12 @@
 
     if (sulkedNames.length && App().showBulletin) {
       App().showBulletin(
-        `😿 ${sulkedNames.join(", ")} popped next door for biscuits! Lure back in Cat House for 1 🐟.`,
+        `😿 ${sulkedNames.join(", ")} popped next door for biscuits! Lure back in Cat House with a quiz.`,
         "danger"
       );
     } else if (crankyNames.length && App().showBulletin) {
       App().showBulletin(
-        `🍽️ ${crankyNames[0]} looks peckish today! Tap a cat in the Tea Garden to feed 🐟.`,
+        `🍽️ ${crankyNames[0]} looks peckish today! Tap a cat in the Tea Garden to feed.`,
         "alert"
       );
     } else if (state.rain && App().showBulletin) {
@@ -1410,6 +1302,116 @@
     }, 45);
   }
 
+  // ---------------- 1-QUESTION LEARNING-POWERED CARE QUIZ ----------------
+  function generateQuizPool() {
+    const all = App().getWords ? App().getWords() : [];
+    const fading = App().getFadingWords ? App().getFadingWords() : [];
+    const tricky = App().getTrickyWords ? App().getTrickyWords() : [];
+    let pool = [...fading, ...tricky];
+    if (pool.length < 5) pool = pool.concat(shuffle(all));
+    return pool;
+  }
+
+  function startCareQuiz(actionTitle, onSuccess, warningMsg = "", resetFails = true) {
+    if (resetFails) careQuizFails = 0;
+    const panel = $("gardenPanel");
+    if (fullscreen) toggleFullscreen(false);
+    activePlotIdx = -1;
+    panel.classList.remove("hidden");
+
+    const all = App().getWords ? App().getWords() : [];
+    const pool = generateQuizPool();
+    if (!pool.length) return onSuccess();
+
+    const item = pool[Math.floor(Math.random() * pool.length)];
+    const isAudio = item.wordAudio && Math.random() > 0.5;
+    const dists = pickDistractors(item, all, 2, null, w => isAudio ? w.word : w.def);
+    const choices = shuffle([item, ...dists]);
+
+    let qHtml = isAudio
+      ? `<button class="audio-btn primary" id="cqAudioBtn" style="margin-bottom:8px;padding:6px 12px;width:100%;">🔊 Play British Audio</button>
+         <div class="care-quiz-word" style="font-size:0.75rem;">Pick the exact spelling:</div>`
+      : `<div class="care-quiz-word" style="margin-bottom:6px;">
+           <strong style="font-size:1.05rem;">${esc(item.word)}</strong> ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}
+         </div>
+         <div style="font-size:0.75rem;margin-bottom:6px;">Pick the correct meaning:</div>`;
+
+    panel.innerHTML = `
+      <div class="gp-head">
+        <span class="gp-title">${esc(actionTitle)}</span>
+        <button class="gp-close" id="gpCloseBtn">✕</button>
+      </div>
+      <div class="care-quiz-box">
+        <div class="care-quiz-head">
+          <span class="care-quiz-badge">🧠 Quick Care Quiz</span>
+          <button class="care-swap-btn" id="cqSwapBtn">🔄 Change</button>
+        </div>
+        ${warningMsg ? `<div class="care-quiz-msg warn">${warningMsg}</div>` : ""}
+        <div style="margin-top:8px;">
+          ${qHtml}
+          <div class="garden-recall-opts">
+            ${choices.map(c => `
+              <button class="garden-recall-opt" data-cq-id="${c.id}">
+                ${isAudio ? esc(c.word) : esc(c.def)}${(!isAudio && c.para) ? ` · ${esc(c.para)}` : ""}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+
+    $("gpCloseBtn").onclick = closeGardenDrawer;
+    $("cqSwapBtn").onclick = () => startCareQuiz(actionTitle, onSuccess, "", false);
+
+    if (isAudio && $("cqAudioBtn")) {
+      const triggerPlay = () => App().playAudio && App().playAudio(item.wordAudio, $("cqAudioBtn"), item.word);
+      $("cqAudioBtn").onclick = triggerPlay;
+      setTimeout(triggerPlay, 50);
+    }
+
+    panel.querySelectorAll("[data-cq-id]").forEach((btn) => {
+      btn.onclick = () => {
+        const pickedId = btn.dataset.cqId;
+        const ok = pickedId === item.id;
+
+        panel.querySelectorAll("[data-cq-id]").forEach(b => {
+          b.disabled = true;
+          if (b.dataset.cqId === item.id) b.classList.add("correct");
+          else if (b === btn && !ok) b.classList.add("wrong");
+        });
+
+        if (ok) {
+          if (App().recordPractice) App().recordPractice(item.id, "good", "care_quiz");
+          if (App().playSfx) App().playSfx("good");
+          setTimeout(() => {
+             closeGardenDrawer();
+             onSuccess();
+          }, 600);
+        } else {
+          if (App().recordPractice) App().recordPractice(item.id, "again", "care_quiz");
+          if (App().playSfx) App().playSfx("bad");
+          careQuizFails++;
+          if (careQuizFails >= 3) {
+            const msgEl = document.createElement("div");
+            msgEl.className = "care-quiz-msg";
+            msgEl.innerHTML = "💪 Don't give up — keep studying! Action completed!";
+            panel.querySelector(".care-quiz-box").appendChild(msgEl);
+            if (App().playSfx) App().playSfx("levelup");
+            setTimeout(() => {
+              closeGardenDrawer();
+              onSuccess();
+            }, 1200);
+          } else {
+            setTimeout(() => {
+              startCareQuiz(actionTitle, onSuccess, `❌ Not quite! The answer was: <b>${esc(isAudio ? item.word : item.def)}</b>. Try this new one:`, false);
+            }, 1200);
+          }
+        }
+      };
+    });
+    scrollDrawerIntoView();
+  }
+
   // ---------------- MEMORY-LINKED WORD FLOWERS & CAT DRAWERS ----------------
   function closeGardenDrawer() {
     activePlotIdx = -1;
@@ -1448,11 +1450,11 @@
 
       panel.innerHTML = `
         <div class="gp-head">
-          <span class="gp-title">🌱 Meadow Plot #${idx + 1} — Plant Word or Place Toy</span>
+          <span class="gp-title">🌱 Meadow Plot #${idx + 1} — Plant or Place Toy</span>
           <button class="gp-close" id="gpCloseBtn">✕</button>
         </div>
         <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:6px;">
-          Memory-Linked Word Flowers (prioritises your fading &amp; tricky IELTS words!):
+          Memory-Linked Flowers (prioritises fading &amp; tricky IELTS words!):
         </div>
         <div class="plant-shop-grid" style="margin-bottom:9px;">${spHtml}</div>
         <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:6px;">Cat Toys (permanent · attract cats!):</div>
@@ -1480,31 +1482,6 @@
       const wordObj = allWords.find((w) => w.id === plot.wordId);
       const ret = App().getRetentionPct ? App().getRetentionPct(plot.wordId) : null;
       const needsBoost = plot.stage < 2 || (ret !== null && ret < 80);
-      const targetObj = wordObj || { id: plot.wordId, def: plot.def, para: "" };
-      const dists = needsBoost && allWords.length >= 3
-        ? pickDistractors(targetObj, allWords, 2, null, (w) => String(w.def || "").trim().toLowerCase())
-        : [];
-      const hasRecallQuiz = needsBoost && dists.length >= 2;
-
-      let quizHtml = "";
-      if (hasRecallQuiz) {
-        const choices = shuffle([targetObj, ...dists]);
-        quizHtml = `
-          <div style="margin-top:8px;">
-            <div style="font-size:0.75rem;font-weight:800;color:var(--accent-ink);">
-              💧 Water-by-Recall (Pick the meaning to boost Ebbinghaus memory &amp; earn +1 ❤️!):
-            </div>
-            <div class="garden-recall-opts">
-              ${choices.map((c) => `
-                <button class="garden-recall-opt" data-recall-id="${c.id}" ${state.water < 1 ? "disabled" : ""}>
-                  ${esc(c.def)}${c.para ? ` · ${esc(c.para)}` : ""}
-                </button>`).join("")}
-            </div>
-            ${state.water < 1 ? `<div style="font-size:0.72rem;color:var(--sk-speak);margin-top:4px;">Need 1 💧 Water (earn in 🎮 Games!)</div>` : ""}
-          </div>`;
-      }
-
-      const directWaterReady = needsBoost && !hasRecallQuiz && state.water >= 1;
 
       panel.innerHTML = `
         <div class="gp-head">
@@ -1523,16 +1500,15 @@
             </div>
             ${wordObj ? `<button class="audio-btn primary ico-only" id="flAudioBtn">🔊</button>` : ""}
           </div>
-          ${hasRecallQuiz ? "" : `
-            <div style="font-size:0.86rem;font-weight:700;color:var(--ink-2);margin-top:3px;">${esc(plot.def)}</div>
-            ${wordObj && wordObj.para ? `<div class="para-line" style="margin-top:4px;">⇄ ${esc(wordObj.para)}</div>` : ""}
-          `}
-          ${quizHtml}
+          <div style="font-size:0.86rem;font-weight:700;color:var(--ink-2);margin-top:3px;">${esc(plot.def)}</div>
+          ${wordObj && wordObj.para ? `<div class="para-line" style="margin-top:4px;">⇄ ${esc(wordObj.para)}</div>` : ""}
         </div>
-        <div style="display:flex;gap:7px;">
-          <button class="cat-btn" id="waterFlowerBtn" ${directWaterReady ? "" : "disabled"}>
-            ${hasRecallQuiz ? "💧 Tap correct meaning above to water!" : directWaterReady ? "💧 Water Flower (1 💧)" : "🌸 Blooming Strong!"}
-          </button>
+        <div class="care-actions-row">
+          ${needsBoost ? `
+            <button class="cat-btn" id="waterFlowerBtn" style="flex:1;">💧 Take Quiz to Water</button>
+          ` : `
+            <button class="cat-btn" disabled style="flex:1;">🌸 Blooming Strong!</button>
+          `}
           <button class="cat-btn secondary" id="clearPlotBtn" style="max-width:110px;">🗑️ Remove</button>
         </div>
       `;
@@ -1541,31 +1517,13 @@
       if ($("flAudioBtn") && wordObj) {
         $("flAudioBtn").onclick = () => App().playAudio(wordObj.wordAudio, $("flAudioBtn"), wordObj.word);
       }
-      if (directWaterReady && $("waterFlowerBtn")) {
-        $("waterFlowerBtn").onclick = () => waterFlowerWithRecall(idx, true);
-      }
-      panel.querySelectorAll("[data-recall-id]").forEach((btn) => {
-        btn.onclick = () => {
-          const picked = btn.dataset.recallId;
-          const ok = picked === plot.wordId;
-          panel.querySelectorAll("[data-recall-id]").forEach((b) => {
-            b.disabled = true;
-            if (b.dataset.recallId === plot.wordId) b.classList.add("correct");
-            else if (b === btn && !ok) b.classList.add("wrong");
+      if (needsBoost && $("waterFlowerBtn")) {
+        $("waterFlowerBtn").onclick = () => {
+          startCareQuiz("💧 Water " + esc(plot.word), () => {
+            waterFlower(idx);
           });
-          if (ok) {
-            waterFlowerWithRecall(idx, true);
-          } else {
-            if (App().recordPractice) App().recordPractice(plot.wordId, "again", "flower");
-            if (App().playSfx) App().playSfx("bad");
-            setTimeout(() => {
-              if (activePlotIdx === idx && !$("gardenPanel").classList.contains("hidden")) {
-                openPlotDrawer(idx);
-              }
-            }, 950);
-          }
         };
-      });
+      }
       $("clearPlotBtn").onclick = () => {
         state.plots[idx] = null;
         removeCalloutForPlot(idx);
@@ -1631,17 +1589,12 @@
     openPlotDrawer(idx);
   }
 
-  function waterFlowerWithRecall(idx, passedRecall) {
+  function waterFlower(idx) {
     const pl = state.plots[idx];
-    if (!pl || pl.type !== "flower" || state.water < 1) return;
-    state.water -= 1;
+    if (!pl || pl.type !== "flower") return;
     pl.stage = 2;
     pl.wateredToday = true;
     pl.expiresAtMs = virtualNowMs(state.dayOffset) + FLOWER_TTL_MS;
-    state.hearts += 1;
-    if (passedRecall && App().recordPractice) {
-      App().recordPractice(pl.wordId, "good", "flower");
-    }
     trackMissionEvent("flower_care");
     saveState();
     renderResourceBar();
@@ -1652,7 +1605,7 @@
       if (activePlotIdx === idx && !$("gardenPanel").classList.contains("hidden")) {
         openPlotDrawer(idx);
       }
-    }, 550);
+    }, 150);
   }
 
   function placeToy(idx, key) {
@@ -1696,7 +1649,7 @@
         <div style="flex:1;">
           <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${meta.breed}</div>
           <div style="font-size:0.8rem;font-weight:800;margin-top:2px;">
-            Today's Fish Treats: <span class="feed-pips">${pips}</span>
+            Today's Care Reps: <span class="feed-pips">${pips}</span>
             ${ps.fedToday >= 3 ? `<span style="color:var(--accent);margin-left:4px;">✨ Sparkle!</span>` : ""}
           </div>
         </div>
@@ -1720,8 +1673,8 @@
         ${esc(diaryLine)}
       </div>
       <div style="display:flex;gap:7px;">
-        <button class="cat-btn" id="feedInspectBtn" ${state.food < 1 || ps.fedToday >= 3 ? "disabled" : ""}>
-          ${ps.fedToday >= 3 ? "✨ Full & Purring!" : "🐟 Give Treat (+1 ❤️)"}
+        <button class="cat-btn" id="feedInspectBtn" ${ps.fedToday >= 3 ? "disabled" : ""}>
+          ${ps.fedToday >= 3 ? "✨ Full & Purring!" : "🐟 Take Quiz to Feed"}
         </button>
         <button class="cat-btn secondary" id="petCuddleBtn" style="max-width:110px;">💕 Chin Scratch</button>
       </div>
@@ -1729,10 +1682,14 @@
 
     if (Art() && Art().drawPetPortrait) Art().drawPetPortrait($("inspectPetCanvas"), petId);
     $("gpCloseBtn").onclick = closeGardenDrawer;
+    
     $("feedInspectBtn").onclick = () => {
-      feedPet(petId);
-      openPetInspectDrawer(petId);
+      startCareQuiz("🐟 Feed " + meta.name, () => {
+         feedPet(petId);
+         openPetInspectDrawer(petId);
+      });
     };
+    
     $("petCuddleBtn").onclick = () => {
       ps.fun = Math.min(100, ps.fun + 15);
       if (runtimePets[petId]) runtimePets[petId].boopTimer = 2.5;
@@ -1745,31 +1702,45 @@
 
   function feedPet(petId) {
     const ps = state.petStates[petId];
-    if (!ps || state.food < 1 || ps.fedToday >= 3) return;
-    state.food -= 1;
+    if (!ps || ps.fedToday >= 3) return;
     ps.fedToday += 1;
     ps.unfedDays = 0;
     ps.cranky = false;
     ps.hunger = Math.min(100, ps.hunger + 35);
     ps.fun = Math.min(100, ps.fun + 15);
-    state.hearts += 1;
     state.stats.petsFedTotal = (state.stats.petsFedTotal || 0) + 1;
 
     if (ps.fedToday === 3) {
-      state.seeds += 1;
       if (App().showBulletin) {
         const meta = PET_CATALOG.find((x) => x.id === petId);
-        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} reached 3× treats & gained a Sparkle Aura! (+1 🌱)`, "info");
+        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} reached 3× treats & gained a Sparkle Aura!`, "info");
       }
       if (App().confetti) App().confetti();
     }
     if (runtimePets[petId]) runtimePets[petId].boopTimer = 2.0;
 
-    trackMissionEvent("feed_cat");
+    trackMissionEvent("cat_host");
     saveState();
     renderResourceBar();
     checkAchievements();
     if (App().playSfx) App().playSfx("good");
+  }
+
+  function lurePet(petId) {
+    const ps = state.petStates[petId];
+    ps.sulking = false;
+    ps.cranky = false;
+    ps.unfedDays = 0;
+    ps.fedToday = 1;
+    ps.hunger = 80;
+    const cap = getMaxActiveCats();
+    if (state.activePets.length < cap && !state.activePets.includes(petId)) {
+      state.activePets.push(petId);
+    }
+    saveState();
+    syncRuntimePets();
+    renderResourceBar();
+    if (App().playSfx) App().playSfx("purr");
   }
 
   function sweepMessAt(idx) {
@@ -1802,7 +1773,7 @@
 
       if (sulking) {
         stateTxt = "😿 At Neighbour's";
-        btnHtml = `<button class="cat-btn lure" data-lure-pet="${pet.id}" ${state.food < 1 ? "disabled" : ""}>🐟 Lure Back (1)</button>`;
+        btnHtml = `<button class="cat-btn lure" data-lure-pet="${pet.id}">🐟 Quiz to Lure</button>`;
       } else if (unlocked) {
         stateTxt = isActive
           ? (ps.fedToday >= 3 ? "✨ Sparkling Outside" : "🌿 Roaming Lawn")
@@ -1812,7 +1783,7 @@
             <button class="cat-btn ${isActive ? "secondary" : ""}" data-toggle-pet="${pet.id}">
               ${isActive ? "Rest" : "Let Out"}
             </button>
-            ${isActive ? `<button class="cat-btn" data-feed-card="${pet.id}" ${state.food < 1 || ps.fedToday >= 3 ? "disabled" : ""}>🐟</button>` : ""}
+            ${isActive ? `<button class="cat-btn" data-feed-card="${pet.id}" ${ps.fedToday >= 3 ? "disabled" : ""}>🐟</button>` : ""}
           </div>`;
       }
 
@@ -1877,28 +1848,21 @@
     body.querySelectorAll("[data-lure-pet]").forEach((b) => {
       b.onclick = () => {
         const pid = b.dataset.lurePet;
-        if (state.food < 1) return;
-        state.food -= 1;
-        const ps = state.petStates[pid];
-        ps.sulking = false;
-        ps.cranky = false;
-        ps.unfedDays = 0;
-        ps.fedToday = 1;
-        ps.hunger = 80;
-        if (state.activePets.length < cap && !state.activePets.includes(pid)) {
-          state.activePets.push(pid);
-        }
-        saveState();
-        syncRuntimePets();
-        renderResourceBar();
-        if (App().playSfx) App().playSfx("purr");
-        openPetHouseModal();
+        const meta = PET_CATALOG.find((x) => x.id === pid);
+        startCareQuiz("🐟 Lure " + (meta ? meta.name : "Cat"), () => {
+           lurePet(pid);
+           openPetHouseModal();
+        });
       };
     });
     body.querySelectorAll("[data-feed-card]").forEach((b) => {
       b.onclick = () => {
-        feedPet(b.dataset.feedCard);
-        openPetHouseModal();
+        const pid = b.dataset.feedCard;
+        const meta = PET_CATALOG.find((x) => x.id === pid);
+        startCareQuiz("🐟 Feed " + (meta ? meta.name : "Cat"), () => {
+           feedPet(pid);
+           openPetHouseModal();
+        });
       };
     });
   }
@@ -1954,26 +1918,15 @@
   function trackMissionEvent(eventType, payload) {
     ensureDailyMissions();
     const p = payload || {};
-    if (eventType === "card_review") {
-      bumpMission("shadow_8", 1);
-      if (p.wasDueOrTricky) bumpMission("rescue_fading", 1);
-    } else if (eventType === "game_q") {
-      if (p.ok && p.mode === "para") bumpMission("para_master", 1);
-      if (p.ok && p.mode === "sentence") bumpMission("sentence_arch", 1);
-      if (p.isCatchup || p.wasDueOrTricky || p.mode === "cloze") bumpMission("rescue_fading", 1);
-      if ((p.combo || 0) >= 4) bumpMission("combo_4", 1);
-    } else if (eventType === "game_finish") {
-      if (p.mode === "listen") bumpMission("listen_round", 1);
-      if (p.mode === "spell" && (p.score || 0) >= 6) bumpMission("spell_ace", 1);
-      const set = state.dailyMissions.gamesPlayedSet;
-      if (!set.includes(p.mode)) {
-        set.push(p.mode);
-        bumpMission("variety_2", 1);
-      }
-    } else if (eventType === "flower_care") {
-      bumpMission("flower_care", 1);
-    } else if (eventType === "feed_cat") {
-      bumpMission("cat_host", 1);
+    if (eventType === "card_review" || eventType === "game_q" || eventType === "care_quiz") {
+      bumpMission("word_rescue", 1);
+    } 
+    else if (eventType === "game_finish") {
+      if (p.mode === "spell" || p.mode === "sentence") bumpMission("hard_mode", 1);
+      if (p.passedBar) bumpMission("game_champ", 1);
+    } 
+    else if (eventType === "flower_care" || eventType === "cat_host") {
+      // Replaced by word_rescue, but retained hook structure for future uses
     }
     saveState();
     renderResourceBar();
@@ -2051,10 +2004,10 @@
 
   function triggerMissionAction(id) {
     const m = MISSION_POOL.find((x) => x.id === id);
-    if (!m || !m.action) return;
-    if (m.action.type === "game") startMiniGame(m.action.mode);
-    else if (m.action.type === "catchup") startCatchupGame();
-    else if (m.action.type === "tab" && App().switchTab) App().switchTab(m.action.tab);
+    if (!m) return;
+    if (m.id === "game_champ") startMiniGame("cloze");
+    else if (m.id === "word_rescue") startCatchupGame();
+    else if (m.id === "hard_mode") startMiniGame("sentence");
   }
 
   function renderAchievementsList() {
@@ -2122,15 +2075,8 @@
   function renderResourceBar() {
     const cap = getMaxActiveCats();
     if ($("heartCountPill")) $("heartCountPill").textContent = `❤️ ${state.hearts}`;
-    if ($("foodCountPill")) $("foodCountPill").textContent = `🐟 ${state.food}`;
     if ($("seedCountPill")) $("seedCountPill").textContent = `🌱 ${state.seeds}`;
-    if ($("waterCountPill")) $("waterCountPill").textContent = `💧 ${state.water}`;
     if ($("activeCatsBadge")) $("activeCatsBadge").textContent = `${state.activePets.length}/${cap}`;
-
-    const penalty = state.messes.length * 8 +
-      state.activePets.filter((id) => state.petStates[id] && state.petStates[id].cranky).length * 10;
-    const harmony = Math.max(40, Math.min(100, 100 - penalty));
-    if ($("harmonyPill")) $("harmonyPill").textContent = `🫖 ${harmony}%`;
 
     const cleanBtn = $("cleanAllMessBtn");
     if (cleanBtn) {
@@ -2177,7 +2123,7 @@
     const setTag = (id, claimed) => {
       const el = $(id);
       if (!el) return;
-      el.textContent = claimed ? "✅ Daily Done" : "🎁 +1 ❤️ +1 🐟 (70%+)";
+      el.textContent = claimed ? "✅ Daily Done" : "🎁 +1 ❤️ (70%+)";
       el.classList.toggle("claimed", Boolean(claimed));
     };
     setTag("badgeCloze", dg.cloze);
@@ -2864,9 +2810,6 @@
   }
 
   function handleQuestionScore(ok, item, body, onAfterAnswer) {
-    const ret = App().getRetentionPct ? App().getRetentionPct(item.id) : null;
-    const st = App().getCardState ? App().getCardState(item.id) : {};
-    const wasDueOrTricky = (ret !== null && ret < 75) || (st.lapses || 0) >= 2 || st.status === "again";
     const modeTag = activeGame.isCatchup ? "game:catchup" : `game:${activeGame.mode}`;
 
     if (ok) {
@@ -2884,8 +2827,7 @@
       ok,
       mode: activeGame.mode,
       combo: activeGame.combo,
-      isCatchup: activeGame.isCatchup,
-      wasDueOrTricky,
+      isCatchup: activeGame.isCatchup
     });
 
     const fb = $("qFeedback");
@@ -2937,33 +2879,24 @@
     const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     $("gameModalBar").style.width = "100%";
 
-    const seedReward = passedBar ? (g.mode === "sentence" || g.mode === "spell" ? 3 : 2) : 1;
-    const waterReward = passedBar ? (g.mode === "para" ? 2 : 3) : 1;
-    const kettleBonus = passedBar ? 4 : 2;
     let heartBonus = 0;
-    let foodBonus = 0;
     const missedDailyBonus = !g.isCatchup && !state.dailyGames[g.mode] && !passedBar;
 
     if (!g.isCatchup && !state.dailyGames[g.mode] && passedBar) {
       state.dailyGames[g.mode] = true;
       heartBonus = 1;
-      foodBonus = 1;
     }
 
-    state.seeds += seedReward;
-    state.water += waterReward;
     state.hearts += heartBonus;
-    state.food += foodBonus;
     state.stats.gamesPlayed = (state.stats.gamesPlayed || 0) + 1;
     if (g.mode === "spell" && ratio >= 0.75) state.stats.spellAces = (state.stats.spellAces || 0) + 1;
 
     saveState();
-    trackMissionEvent("game_finish", { mode: g.mode, score: g.score, total });
+    trackMissionEvent("game_finish", { mode: g.mode, score: g.score, total, passedBar });
     renderResourceBar();
     refreshGamesHub();
     checkAchievements();
 
-    if (App().addKettlePoints) App().addKettlePoints(kettleBonus);
     if (passedBar && App().confetti) App().confetti();
     if (App().playSfx) App().playSfx(passedBar ? "levelup" : "good");
 
@@ -2973,19 +2906,15 @@
         <h3 style="font-size:1.18rem;margin-bottom:4px;">Score: ${g.score} / ${total} (${pct}%)</h3>
         <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">
           ${passedBar
-            ? "Proper Band 7.5 precision — full rewards earned!"
-            : "Warm-up complete! Effort rewards added to your Tea Garden."}
+            ? "Proper Band 7.5 precision — great job!"
+            : "Warm-up complete! Keep studying to master these."}
         </p>
         ${missedDailyBonus ? `
           <div style="font-size:0.78rem;font-weight:800;color:var(--sk-write);background:var(--sk-write-bg);padding:6px 10px;border-radius:10px;margin-bottom:10px;">
-            🎯 Reach 70%+ (${neededScore}/${total}) to claim today's +1 ❤️ +1 🐟 daily bonus!
+            🎯 Reach 70%+ (${neededScore}/${total}) to claim today's +1 ❤️ daily bonus!
           </div>` : ""}
         <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
-          <span class="res-pill seed">+${seedReward} 🌱</span>
-          <span class="res-pill water">+${waterReward} 💧</span>
-          <span class="res-pill harmony">+${kettleBonus} 🫖 Brew</span>
           ${heartBonus ? `<span class="res-pill heart">+${heartBonus} ❤️ Daily</span>` : ""}
-          ${foodBonus ? `<span class="res-pill food">+${foodBonus} 🐟 Daily</span>` : ""}
         </div>
       </div>
       ${missedDailyBonus ? `<button class="next-q-btn" id="retryGameBtn" style="margin-bottom:7px;">🔁 Try Again for 70%+ Bonus</button>` : ""}
@@ -3030,11 +2959,6 @@
 
     if ($("openCatRosterBtn")) $("openCatRosterBtn").onclick = openPetHouseModal;
     if ($("closeCatRosterBtn")) $("closeCatRosterBtn").onclick = () => $("catRosterModal").classList.add("hidden");
-    if ($("catRosterModal")) {
-      $("catRosterModal").addEventListener("click", (e) => {
-        if (e.target === $("catRosterModal")) $("catRosterModal").classList.add("hidden");
-      });
-    }
 
     if ($("weatherToggleBtn")) {
       $("weatherToggleBtn").onclick = () => {
@@ -3057,6 +2981,28 @@
         renderResourceBar();
         checkAchievements();
         if (App().playSfx) App().playSfx("good");
+      };
+    }
+    if ($("cheatCleanMesses")) {
+      $("cheatCleanMesses").onclick = () => {
+        if (!state.messes.length) return;
+        state.messes = [];
+        saveState();
+        renderResourceBar();
+        if (App().showBulletin) App().showBulletin("🧹 Swept cleanly!", "info");
+      };
+    }
+
+    if ($("postcardBtn")) {
+      $("postcardBtn").onclick = () => {
+        const w = App().getRandomWord ? App().getRandomWord() : null;
+        if (w) {
+           if (App().playAudio) App().playAudio(w.wordAudio, null, w.word);
+           if (App().showBulletin) App().showBulletin(`💌 Postcard: ${w.word} — ${w.def}`, "info");
+           if (App().playSfx) App().playSfx("tap");
+        } else {
+           if (App().showBulletin) App().showBulletin("💌 Mailbox empty (vocab not loaded!)", "alert");
+        }
       };
     }
 
@@ -3119,9 +3065,8 @@
         const dm = state.dailyMissions;
         if (!dm.ids.every((id) => dm.claimed[id]) || dm.sweepClaimed) return;
         dm.sweepClaimed = true;
-        state.hearts += 3;
-        state.food += 2;
-        state.seeds += 2;
+        state.hearts += 2;
+        state.seeds += 1;
         state.stats.sweepsCompleted = (state.stats.sweepsCompleted || 0) + 1;
         saveState();
         renderResourceBar();
@@ -3129,7 +3074,7 @@
         checkAchievements();
         if (App().playSfx) App().playSfx("levelup");
         if (App().confetti) App().confetti();
-        if (App().showBulletin) App().showBulletin("🫖 Full Daily Sweep claimed! (+3 ❤️ +2 🐟 +2 🌱)", "info");
+        if (App().showBulletin) App().showBulletin("🫖 Full Daily Sweep claimed! (+2 ❤️ +1 🌱)", "info");
       };
     }
 
@@ -3137,8 +3082,7 @@
       $("secretDoorToggle").onclick = () => $("secretCheatDrawer").classList.toggle("hidden");
     }
     if ($("cheatAddHearts")) $("cheatAddHearts").onclick = () => { state.hearts += 30; saveState(); renderResourceBar(); };
-    if ($("cheatAddFood")) $("cheatAddFood").onclick = () => { state.food += 10; saveState(); renderResourceBar(); };
-    if ($("cheatAddGarden")) $("cheatAddGarden").onclick = () => { state.seeds += 10; state.water += 10; saveState(); renderResourceBar(); };
+    if ($("cheatAddGarden")) $("cheatAddGarden").onclick = () => { state.seeds += 10; saveState(); renderResourceBar(); };
     if ($("cheatUnlockAllCats")) {
       $("cheatUnlockAllCats").onclick = () => {
         PET_CATALOG.forEach((p) => {
