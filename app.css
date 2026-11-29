@@ -533,8 +533,8 @@ html, body {
 html[data-hand="left"] .filter-collapsed-pill { align-self: flex-start; }
 .filter-collapsed-pill:active { transform: scale(0.94); }
 
-.bottom-filter-dock.collapsed .filter-bar-expanded { display: none; }
-.bottom-filter-dock.collapsed .filter-collapsed-pill { display: inline-flex; animation: fadeIn 0.14s ease; }
+#view-dict.is-searching .bottom-filter-dock { display: none; }
+#view-dict.is-searching .tab-scroll-body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
 .chip-row { display: flex; gap: 5px; overflow-x: auto; padding: 1px; scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
@@ -1206,8 +1206,20 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
 .gs-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s; }
 
 .game-grid { display: flex; flex-direction: column; gap: 8px; }
-.game-tile { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 15px; border: 1.5px solid var(--border); background: var(--bg-soft); color: var(--ink); cursor: pointer; }
-.gt-ico { width: 40px; height: 40px; border-radius: 11px; background: var(--bg-elev); display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0; }
+.game-tile { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 15px; border: 1.5px solid var(--border); border-left: 4px solid var(--accent); background: var(--bg-elev); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.13s ease; }
+.game-tile:active { transform: scale(0.985); }
+.gt-ico { width: 40px; height: 40px; border-radius: 11px; background: var(--accent-soft); display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0; }
+
+#launchClozeBtn { border-left-color: var(--accent); }
+#launchClozeBtn .gt-ico { background: var(--accent-soft); }
+#launchParaBtn { border-left-color: var(--sk-read); }
+#launchParaBtn .gt-ico { background: var(--sk-read-bg); }
+#launchListenBtn { border-left-color: var(--sk-listen); }
+#launchListenBtn .gt-ico { background: var(--sk-listen-bg); }
+#launchSpellBtn { border-left-color: var(--sk-write); }
+#launchSpellBtn .gt-ico { background: var(--sk-write-bg); }
+#launchSentenceBtn { border-left-color: var(--sk-speak); }
+#launchSentenceBtn .gt-ico { background: var(--sk-speak-bg); }
 .gt-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .gt-title-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .gt-body strong { font-size: 0.92rem; }
@@ -1369,12 +1381,11 @@ body.garden-fs .bottom-nav { z-index: 90 !important; }
 
 /* ==================== TRANSPARENT 4-ITEM BOTTOM NAV + JOINED SEARCH PILL ==================== */
 .bottom-nav {
-  position: fixed;
+  position: absolute;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
   width: 100%;
-  max-width: 660px;
   display: flex;
   align-items: center;
   gap: 5px;
