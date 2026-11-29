@@ -2346,38 +2346,45 @@
     $("quickMixBtn").onclick = startFiveMinMix;
 
     const card = $("studyCard");
+    let activePointerId = null;
     let startX = 0;
     let startY = 0;
+    let lastY = 0;
     let dx = 0;
     let swiping = false;
     let lockedAxis = null;
 
     card.addEventListener("pointerdown", (e) => {
-      if (swipeBusy || e.target.closest("button, input, a")) return;
+      if (swipeBusy || swiping || e.target.closest("button, input, a")) return;
+      activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
+      lastY = e.clientY;
       dx = 0;
       swiping = true;
       lockedAxis = null;
       card.classList.add("dragging");
     });
 
-    card.addEventListener("pointermove", (e) => {
-      if (!swiping) return;
+    document.addEventListener("pointermove", (e) => {
+      if (!swiping || e.pointerId !== activePointerId) return;
       const moveX = e.clientX - startX;
       const moveY = e.clientY - startY;
 
       if (!lockedAxis) {
-        if (Math.abs(moveY) > 10 && Math.abs(moveY) > Math.abs(moveX)) {
+        if (Math.abs(moveY) > 8 && Math.abs(moveY) > Math.abs(moveX)) {
           lockedAxis = "y";
-          swiping = false;
           card.classList.remove("dragging");
-          return;
-        }
-        if (Math.abs(moveX) > 10) {
+        } else if (Math.abs(moveX) >= 6) {
           lockedAxis = "x";
-          try { card.setPointerCapture(e.pointerId); } catch (_) {}
         }
+      }
+
+      if (lockedAxis === "y") {
+        const scroller = $("practiceScroll");
+        if (scroller) scroller.scrollTop -= e.clientY - lastY;
+        lastY = e.clientY;
+        return;
       }
       if (lockedAxis !== "x") return;
 
@@ -2389,12 +2396,13 @@
       $("stampLeft").style.opacity = dx < -10 ? String(strength) : "0";
     });
 
-    const endSwipe = () => {
-      if (!swiping) return;
+    const endSwipe = (e) => {
+      if (!swiping || e.pointerId !== activePointerId) return;
       swiping = false;
+      activePointerId = null;
       card.classList.remove("dragging");
 
-      if (lockedAxis === "x" && Math.abs(dx) >= 82) {
+      if (lockedAxis === "x" && Math.abs(dx) >= 75) {
         const isRight = dx > 0;
         swipeBusy = true;
         card.style.transform = `translateX(${isRight ? 420 : -420}px) rotate(${isRight ? 16 : -16}deg)`;
@@ -2410,9 +2418,8 @@
       }
     };
 
-    card.addEventListener("pointerup", endSwipe);
-    card.addEventListener("pointercancel", endSwipe);
-    card.addEventListener("lostpointercapture", endSwipe);
+    document.addEventListener("pointerup", endSwipe);
+    document.addEventListener("pointercancel", endSwipe);
   }
 
   // ---------------- PODCAST (ALL FILTERS, MODE & LENGTH REMEMBERED!) ----------------
