@@ -698,7 +698,7 @@
 
         if (!plot) continue;
         if (plot.type === "flower") drawWordFlower(ctx, cx, cy + 4, plot, t, night);
-        else if (plot.type === "toy") drawToy(ctx, cx, cy + 4, plot.key, t, night, plot.inUse);
+        else if (plot.type === "toy") drawToy(ctx, cx, cy + 4, plot.key, t, night, plot.inUse, plot.filled);
       }
     }
 
@@ -726,9 +726,20 @@
       return;
     }
 
-    r(ctx, x - 1, y - 13, 2, 13, wilting ? "#7c8549" : st.stem);
-    r(ctx, x - 5, y - 7, 4, 2, wilting ? "#8f9656" : "#55ad58");
-    r(ctx, x + 1, y - 9, 4, 2, wilting ? "#8f9656" : "#55ad58");
+    if (wilting) {
+      r(ctx, x - 1, y - 7, 2, 7, "#7c7542");
+      r(ctx, x, y - 11, 2, 5, "#7c7542");
+      r(ctx, x - 4, y - 4, 4, 2, "#8f854d");
+      r(ctx, x + 1, y - 6, 4, 2, "#8f854d");
+      r(ctx, x + 1, y - 10, 7, 5, "#b38d8f");
+      r(ctx, x + 2, y - 8, 5, 3, "#cfb0b2");
+      d(ctx, x + 4, y - 7, "#c9a84c");
+      return;
+    }
+
+    r(ctx, x - 1, y - 13, 2, 13, st.stem);
+    r(ctx, x - 5, y - 7, 4, 2, "#55ad58");
+    r(ctx, x + 1, y - 9, 4, 2, "#55ad58");
 
     if (stage === 1) {
       r(ctx, x - 3 + sway, y - 16, 6, 5, st.petal2);
@@ -738,11 +749,9 @@
 
     const bx = x + sway;
     const by = y - 16;
-    const p1 = wilting ? "#b89598" : st.petal;
-    const p2 = wilting ? "#d4b8ba" : st.petal2;
-    r(ctx, bx - 5, by - 3, 10, 6, p1);
-    r(ctx, bx - 3, by - 5, 6, 10, p1);
-    r(ctx, bx - 3, by - 3, 6, 6, p2);
+    r(ctx, bx - 5, by - 3, 10, 6, st.petal);
+    r(ctx, bx - 3, by - 5, 6, 10, st.petal);
+    r(ctx, bx - 3, by - 3, 6, 6, st.petal2);
     r(ctx, bx - 2, by - 2, 4, 4, st.center);
 
     if (!wilting && Math.sin(t * 3 + x) > 0.72) {
@@ -750,7 +759,7 @@
     }
   }
 
-  function drawToy(ctx, x, y, key, t, night, inUse) {
+  function drawToy(ctx, x, y, key, t, night, inUse, filled) {
     if (key === "box") {
       r(ctx, x - 10, y - 11, 20, 13, night ? "#7a5e41" : "#c79a63");
       r(ctx, x - 10, y - 11, 20, 3, night ? "#5c442d" : "#a37844");
@@ -785,8 +794,13 @@
     if (key === "bowl") {
       r(ctx, x - 8, y - 5, 16, 6, "#e8edf2");
       r(ctx, x - 7, y - 2, 14, 3, "#2f6b9c");
-      r(ctx, x - 5, y - 6, 5, 2, "#d48d46");
-      r(ctx, x + 1, y - 6, 5, 2, "#fffdf5");
+      if (filled) {
+        r(ctx, x - 5, y - 6, 5, 2, "#d48d46");
+        r(ctx, x + 1, y - 6, 5, 2, "#fffdf5");
+        if (Math.sin(t * 4) > 0) d(ctx, x, y - 9, "rgba(255,255,255,0.65)");
+      } else {
+        r(ctx, x - 5, y - 5, 10, 1, "#c2ccd6");
+      }
     }
   }
 

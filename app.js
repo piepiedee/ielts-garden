@@ -142,38 +142,38 @@
     dict: {
       title: "ⓘ IELTS Dictionary Guide",
       rows: [
-        ["🔍 / ▴", "Use the bottom Search Pill from any tab! Results rank exact word matches first; tap ▴ for Search Scope & last 30 searches."],
-        ["🎛️ Filters", "Thumb-zone filters remember your Skill, POS & per-skill Unit automatically and collapse into 1 pill as you scroll down."],
-        ["⚡ One-Time Search", "Typing searches globally without wiping your filters—tap ✕ or switch tabs to return right back to your saved filters."],
-        ["📊 Top-Right", "Tap 📊 for 1-tap icon Quick Settings (speed, night, hand, skin, SFX) or ⚙️ for full Stats & Settings."],
+        ["🔍 / ▴", "Search from any tab via the bottom Search Pill! Exact word matches rank first; tap ▴ for Search Scope & your last 30 searches."],
+        ["🎛️ Filters", "Bottom filters remember your Skill, POS & per-skill Unit and collapse into 1 thumb pill as you scroll down."],
+        ["⚡ One-Time Search", "Typing searches globally without wiping your filters—tap ✕ or switch tabs to return to your saved filters."],
+        ["📊 Top-Right", "Tap 📊 for icon Quick Settings (🐇 speed, 🌗 night, 👉/👈 hand, 🍵 skin, 🔊 sound) or ⚙️ for Stats & Settings."],
       ],
     },
     practice: {
       title: "ⓘ Read Aloud, Recall & Echo-Studio",
       rows: [
-        ["👈 / 👉", "Swipe anywhere on the card (Right = ✅ Known, Left = 🔁 Review) to lift Ebbinghaus stability (1d→3d→7d→15d)."],
-        ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively produce the Band 7.5 English word!"],
-        ["⚡ / 🎧 / ▶️", "Bottom thumb bar: ⚡ Auto-Plays audio; 🎧 Blind Mode hides text; ▶️ runs Auto-Shadowing with pauses."],
-        ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record (🎤)—🔁 compares whichever one you just played!"],
-        ["🫖 / ⚡ Mix", "Every 15 reviews brews a 🫖 Kettle Bonus (+1 ❤️)! 5-Min-Mix targets fading (<72%) & tricky words."],
+        ["👈 / 👉", "Swipe sideways on the card (Right = ✅ Known, Left = 🔁 Review) to boost Ebbinghaus stability (1d→3d→7d→15d). Your card spot is saved!"],
+        ["🔄", "Recall Flip shows Meaning + Paraphrase first so you actively produce the Band 7.5 English word."],
+        ["⚡ / 🎧 / ▶️", "Bottom bar: ⚡ Auto-Play, 🎧 Blind Mode, ▶️ Auto-Shadowing, and 🎛️ Skill/Unit filters."],
+        ["🎤 / 🗣️ / 🔁", "Play Word (🔊) or Sentence (💬), then record up to 30s (🎤)—tap 🎤 again to finish & compare (🔁)."],
+        ["🫖 / ⚡ Mix", "⚡ 5-Min-Mix stays docked above the play bar for fading (<72%) words. Every 15 reviews brews a 🫖 Kettle Bonus (+1 ❤️)!"],
       ],
     },
     games: {
       title: "ⓘ IELTS Games, Catch-Up & Missions",
       rows: [
-        ["🎮", "All 5 mini-games + Catch-Up award max +1 ❤️ per day when you score 70%+!"],
+        ["🎮 / 🔊", "All 5 mini-games + Catch-Up award +1 ❤️ per day at 70%+, with universal [🔊]/[💬] audio replay in feedback!"],
         ["🎯", "Daily Missions are the ONLY source of 🌱 Seeds (+2 ❤️ +2 🌱 each, plus +2 ❤️ +1 🌱 Sweep Bonus)!"],
         ["🎛️ Filters", "Bottom filters stay remembered and collapse cleanly into a single thumb pill while scrolling."],
-        ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks live at the bottom of this hub."],
+        ["🏆", "All 8 Tea-Garden achievements & wildlife unlocks (🐸 🦔 🐇) live at the bottom of this hub."],
       ],
     },
     garden: {
       title: "ⓘ English Cottage Tea Garden",
       rows: [
-        ["⇆", "Drag horizontally across Willow Duck Pond → 9×4 Word Meadow → Sheltered Tea Porch."],
-        ["🌸 / 🐱", "Tap any flower or cat for instant in-garden action bubbles (💧 Water, 🐟 Feed, 🔊, 💬, 🏠 Rest, 🗑️) powered by quick 1-question quizzes!"],
-        ["💌", "Tap 💌 to receive a spoken British IELTS Word Postcard right inside your garden."],
-        ["🗓️ Seasons", "Skies, weather & holiday props adapt automatically to clock, season, and calendar holidays."],
+        ["⇆ / 🎵", "Drag across Willow Pond → 9×4 Word Meadow → Tea Porch. Tap 🎵 to toggle the 0-KB Garden Music Box!"],
+        ["🌅 Meals", "3 daily meal windows (Morning / Afternoon / Evening) for hand-feeding cats or filling the Shared 🥣 Milk Bowl via 1-question quizzes."],
+        ["🥀 / 😿", "1 unfed day wilts flowers (1-question Heal) or makes cats cranky (1-question Energize). 2 unfed days sends cats next door until you pass a 5/5 mini-game!"],
+        ["💌 / 🌤️", "Tap 💌 for a spoken British Word Postcard, 🌤️ for Sky/Time, 🧹 to sweep messes, and ⛶ for Fullscreen."],
       ],
     },
   };
@@ -215,6 +215,9 @@
   let recStream = null;
   let recChunks = [];
   let recStopTimer = null;
+  let recTickTimer = null;
+  let recStartMs = 0;
+  let recStarting = false;
   let selfAudioUrl = null;
   let activeRecMime = "";
 
@@ -270,6 +273,7 @@
         practicePos: "ALL",
         practiceUnit: "ALL",
         practiceUnitBySkill: {},
+        practiceWordId: null,
         podSkill: "ALL",
         podPos: "ALL",
         podUnit: "ALL",
@@ -301,6 +305,7 @@
     const f = Object.assign({}, defFilters, rawFilters && typeof rawFilters === "object" ? rawFilters : {});
     f.dictUnitBySkill = f.dictUnitBySkill && typeof f.dictUnitBySkill === "object" ? Object.assign({}, f.dictUnitBySkill) : {};
     f.practiceUnitBySkill = f.practiceUnitBySkill && typeof f.practiceUnitBySkill === "object" ? Object.assign({}, f.practiceUnitBySkill) : {};
+    f.practiceWordId = typeof f.practiceWordId === "string" ? f.practiceWordId : null;
     f.podUnitBySkill = f.podUnitBySkill && typeof f.podUnitBySkill === "object" ? Object.assign({}, f.podUnitBySkill) : {};
     f.podMode = f.podMode === "word" ? "word" : "both";
     f.podLen = Number(f.podLen) || 0;
@@ -1114,12 +1119,22 @@
     return "";
   }
 
+  function clearRecTimers() {
+    clearTimeout(recStopTimer);
+    clearInterval(recTickTimer);
+    recStopTimer = null;
+    recTickTimer = null;
+  }
+
   async function toggleEchoRecording() {
     const recBtn = $("cardRecordBtn");
     const statusEl = $("echoStatus");
     const curItem = practiceDeck[practiceIdx];
 
+    if (recStarting) return;
+
     if (mediaRecorder && mediaRecorder.state === "recording") {
+      if (Date.now() - recStartMs < 350) return;
       try { mediaRecorder.stop(); } catch (_) {}
       return;
     }
@@ -1135,6 +1150,7 @@
       lastEchoKind === "ex" &&
       Boolean(curItem.exAudio || curItem.ex);
     recordedKind = targetIsSentence ? "ex" : "word";
+    recStarting = true;
 
     try {
       if (podPlaying) pausePodcast();
@@ -1143,10 +1159,21 @@
         try { await audioCtx.suspend(); } catch (_) {}
       }
       try {
-        if (navigator.audioSession) navigator.audioSession.type = "auto";
-      } catch (_) {}
+        if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+      } catch (_) {
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = "auto";
+        } catch (__) {}
+      }
 
-      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+      } catch (_) {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+
       activeRecMime = detectSupportedRecMime();
       recChunks = [];
       const opts = activeRecMime ? { mimeType: activeRecMime } : undefined;
@@ -1157,7 +1184,7 @@
       };
 
       mediaRecorder.onerror = (ev) => {
-        clearTimeout(recStopTimer);
+        clearRecTimers();
         if (recStream) {
           recStream.getTracks().forEach((t) => t.stop());
           recStream = null;
@@ -1172,7 +1199,7 @@
       };
 
       mediaRecorder.onstop = () => {
-        clearTimeout(recStopTimer);
+        clearRecTimers();
         if (recStream) {
           recStream.getTracks().forEach((t) => t.stop());
           recStream = null;
@@ -1206,17 +1233,25 @@
       } catch (_) {
         mediaRecorder.start();
       }
+      recStartMs = Date.now();
       recBtn.classList.add("recording");
       statusEl.classList.remove("hidden");
-      statusEl.textContent = recordedKind === "ex"
-        ? "🎙️ Shadowing sentence… tap 🎤 again to finish"
-        : "🎙️ Recording word… tap 🎤 again to finish";
 
-      clearTimeout(recStopTimer);
+      const updateRecStatus = () => {
+        const secs = Math.floor((Date.now() - recStartMs) / 1000);
+        const mm = String(Math.floor(secs / 60));
+        const ss = String(secs % 60).padStart(2, "0");
+        const lbl = recordedKind === "ex" ? "Shadowing sentence" : "Recording word";
+        statusEl.textContent = `🎙️ ${lbl}… ${mm}:${ss} (tap 🎤 to stop)`;
+      };
+      updateRecStatus();
+      clearRecTimers();
+      recTickTimer = setInterval(updateRecStatus, 500);
       recStopTimer = setTimeout(() => {
         if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
-      }, 10000);
+      }, 30000);
     } catch (err) {
+      clearRecTimers();
       if (recStream) {
         recStream.getTracks().forEach((t) => t.stop());
         recStream = null;
@@ -1229,6 +1264,8 @@
       statusEl.classList.remove("hidden");
       statusEl.textContent = `🎤 ${reason}`;
       showBulletin(`🎤 Mic issue (${reason})`, "alert");
+    } finally {
+      recStarting = false;
     }
   }
 
@@ -1928,6 +1965,10 @@
     const pool = getPracticePool();
     practiceDeck = keepOrder ? pool.slice() : shuffle(pool);
     practiceIdx = 0;
+    if (keepOrder && appState.filters.practiceWordId && practiceDeck.length) {
+      const savedIdx = practiceDeck.findIndex((w) => w.id === appState.filters.practiceWordId);
+      if (savedIdx >= 0) practiceIdx = savedIdx;
+    }
     cardRevealed = false;
     updateDueMixBadge();
   }
@@ -2055,6 +2096,10 @@
     if (practiceIdx < 0) practiceIdx = practiceDeck.length - 1;
 
     const item = practiceDeck[practiceIdx];
+    if (appState.filters.practiceWordId !== item.id) {
+      appState.filters.practiceWordId = item.id;
+      saveAppState();
+    }
     if (lastEchoTargetId !== item.id) {
       lastEchoTargetId = item.id;
       lastEchoKind = "word";
@@ -3138,9 +3183,10 @@
       const pool = vocab.filter((w) => w.wordAudio);
       return pool.length ? pool[Math.floor(Math.random() * pool.length)] : (vocab.length ? vocab[Math.floor(Math.random() * vocab.length)] : null);
     },
-    getMaxActiveCats: () => Number(appState.prefs.catLimit) || 5,
-    getThemeMode: () => appState.prefs.theme || "auto",
-    pausePodcast,
+    isSfxEnabled: () => appState.prefs.sfx !== "off",
+    getAudioContext: getOrCreateAudioCtx,
+    isRecordingNow,
+    isSpeechPlaying: () => Boolean(currentPlayingBtn || podPlaying || shadowRunning),
     playAudio,
     preloadAudio,
     playSfx,
