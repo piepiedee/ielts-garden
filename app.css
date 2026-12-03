@@ -308,38 +308,36 @@ html, body {
 .qs-ico-btn.accent { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 .qs-divider { width: 1.5px; height: 22px; background: var(--border); margin: 0 1px; }
 
-/* ==================== 📢 TOP-LAYER FLOATING BULLETIN MARQUEE ==================== */
+/* ==================== 📢 TOP-LAYER OPAQUE BROADCAST BANNER ==================== */
 .bulletin-bar {
   position: fixed;
-  top: max(6px, env(safe-area-inset-top));
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(644px, calc(100% - 16px));
+  width: 100%;
+  max-width: 660px;
+  min-height: calc(54px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
   z-index: 120;
-  height: 28px;
   display: flex;
   align-items: center;
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  border-radius: 0 0 14px 14px;
+  background: #1f2937;
+  color: #fef3c7;
+  border-bottom: 2.5px solid #f59e0b;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
 .bulletin-bar.alert {
-  background: #fff2d4;
-  color: #8c4700;
-  border-bottom-color: #ebc26c;
+  background: #92400e;
+  color: #fffbeb;
+  border-bottom-color: #fbbf24;
 }
 .bulletin-bar.danger {
-  background: var(--sk-speak-bg);
-  color: var(--sk-speak);
-  border-bottom-color: rgba(194, 56, 89, 0.35);
-}
-[data-theme="night"] .bulletin-bar.alert {
-  background: rgba(255, 196, 86, 0.18);
-  color: #ffd782;
+  background: #9f1239;
+  color: #fff1f2;
+  border-bottom-color: #fb7185;
 }
 
 .bulletin-track {
