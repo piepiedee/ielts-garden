@@ -1,6 +1,6 @@
 /* ==========================================================================
-   garden.js — Tea Garden AI, In-Garden Action Bubbles & IELTS Games (v4.0.1)
-   2-Resource Economy (❤️/🌱) · 1-Question Care Quizzes · Full-Canvas Overlay
+   garden.js — Tea Garden AI, Meal Windows, 5/5 Rescue, Music Box & Games (v5.0)
+   2-Resource Economy (❤️/🌱) · Universal [🔊]/[💬] · 0-KB Web Audio Lullaby
    ========================================================================== */
 ;(function (global) {
   "use strict";
@@ -43,6 +43,20 @@
     "🫖 Cozy teacup weather—cats are purring dry on the veranda!",
   ];
 
+  const MEAL_WINDOWS = [
+    { key: "morning", label: "Morning", ico: "🌅", nextLabel: "Afternoon" },
+    { key: "afternoon", label: "Afternoon", ico: "☀️", nextLabel: "Evening" },
+    { key: "evening", label: "Evening", ico: "🌙", nextLabel: "Morning" },
+  ];
+
+  // Gentle Cotswold Cottage Music-Box Lullaby (Hz, 0-KB Web Audio)
+  const MUSIC_BOX_NOTES = [
+    523.25, 659.25, 783.99, 659.25,
+    587.33, 698.46, 880.0, 698.46,
+    523.25, 659.25, 783.99, 987.77,
+    880.0, 783.99, 659.25, 587.33,
+  ];
+
   // 10 Distinct British Tea-Garden Cats
   const PET_CATALOG = [
     {
@@ -58,7 +72,7 @@
         "Stalked a fluttering yellow butterfly past the lavender border.",
         "Curled up in the Fortnum tea crate while humming to the pond duck.",
         "Watched autumn leaves and blossom petals drift across the stone bridge.",
-        "Knocked gently on the conservatory glass demanding an extra biscuit.",
+        "Knocked gently on the conservatory glass demanding an afternoon biscuit.",
       ],
     },
     {
@@ -89,8 +103,8 @@
         "Chased a drifting petal all the way across the arched bridge.",
         "Fell asleep tummy-up in the warm afternoon sunbeam by the steps.",
         "Tried to bat at a word bubble floating above the chamomile patch.",
-        "Booped Crumpet's nose politely right in front of the biscuit bowl.",
-        "Purred like a boiling kettle after receiving three treats in one day!",
+        "Booped Crumpet's nose politely right in front of the shared milk bowl.",
+        "Purred like a boiling kettle after enjoying Morning, Afternoon & Evening meals!",
       ],
     },
     {
@@ -118,7 +132,7 @@
       cost: 30,
       diary: [
         "Fell asleep beside the steaming porcelain teapot on the veranda.",
-        "Blinked sapphire eyes slowly whenever British audio played nearby.",
+        "Blinked sapphire eyes slowly whenever the Garden Music Box chimed.",
         "Fluffed her chocolate-tipped tail while watching evening fireflies.",
         "Loves quiet twilight study sessions with a warm cup of herbal tea.",
         "Tucked herself onto the tartan cushion before the British drizzle hit.",
@@ -154,7 +168,7 @@
         "Looks like a toasted rice bun whenever curled up for a nap.",
         "Celebrates every completed Mini-Game with two polite little ear wiggles.",
         "Watched the garden hedgehog waddle past the lower meadow stones.",
-        "Always keeps one eye on the biscuit bowl just in case.",
+        "Always keeps one eye on the shared biscuit bowl just in case.",
       ],
     },
     {
@@ -181,7 +195,7 @@
       favToy: "cushion",
       cost: 30,
       diary: [
-        "Fluffed up her snowy ruff beside the biscuit bowl like a cloud.",
+        "Fluffed up her snowy ruff beside the milk bowl like a cloud.",
         "Blinked one sky-blue eye and one amber eye at the pond frog.",
         "Demands spotless flagstones—cheers loudly when you sweep messes!",
         "Looked extra snowy during winter snowfall along the cottage roof.",
@@ -201,8 +215,8 @@
         "Booped noses politely with everyone crossing the garden path.",
         "Showed off his caramel rosettes by balancing on the trellis perch.",
         "Celebrated New Year sky sparkles with two tiny pounce hops!",
-        "Can spot a fading Word Flower from across the entire meadow.",
-        "Loves fast-paced Sentence Builder puzzles before dinner.",
+        "Can spot a wilting Word Flower from across the entire meadow.",
+        "Loves fast-paced Sentence Builder puzzles before evening supper.",
       ],
     },
   ];
@@ -306,7 +320,7 @@
       id: "sparkle_caretaker",
       ico: "✨",
       title: "Royal Cat Host",
-      desc: "Feed any cat 3× in a single day for sparkle aura.",
+      desc: "Feed any cat all 3 daily meals for sparkle aura.",
       rewardText: "+4 ❤️",
       check: (s) => Object.values(s.petStates).some((p) => p.fedToday >= 3),
       grant: (s) => { s.hearts += 4; },
@@ -332,6 +346,22 @@
   ];
 
   // ---------------- STATE & PERSISTENCE ----------------
+  function emptyMeals() {
+    return { morning: false, afternoon: false, evening: false };
+  }
+
+  function countMeals(m) {
+    if (!m) return 0;
+    return (m.morning ? 1 : 0) + (m.afternoon ? 1 : 0) + (m.evening ? 1 : 0);
+  }
+
+  function getCurrentMealWindow() {
+    const hr = new Date().getHours();
+    if (hr >= 5 && hr < 12) return MEAL_WINDOWS[0];
+    if (hr >= 12 && hr < 18) return MEAL_WINDOWS[1];
+    return MEAL_WINDOWS[2];
+  }
+
   function virtualNowMs(dayOffset) {
     return Date.now() + (dayOffset || 0) * DAY_MS;
   }
@@ -363,6 +393,7 @@
       petStates[p.id] = {
         unlocked: starter,
         fedToday: 0,
+        mealsToday: emptyMeals(),
         unfedDays: 0,
         sulking: false,
         cranky: false,
@@ -377,10 +408,12 @@
       seeds: 3,
       skyMode: "auto",
       rain: false,
+      musicOn: true,
       dayOffset: 0,
       lastDayKey: today,
       dailyGames: { dayKey: today, cloze: false, para: false, listen: false, spell: false, sentence: false, catchup: false },
       dailyMissions: createDailyMissionsState(today),
+      bowlMealsToday: emptyMeals(),
       unlockedPets: ["crumpet"],
       activePets: ["crumpet"],
       ownedToys: ["yarn", "box", "bowl"],
@@ -408,22 +441,36 @@
   function loadState() {
     const def = createDefaultState();
     const validIds = new Set(PET_CATALOG.map((p) => p.id));
+    const validMissionIds = new Set(MISSION_POOL.map((m) => m.id));
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return def;
       const parsed = JSON.parse(raw);
       const merged = Object.assign({}, def, parsed);
+      merged.musicOn = typeof parsed.musicOn === "boolean" ? parsed.musicOn : true;
+      merged.bowlMealsToday = Object.assign(emptyMeals(), parsed.bowlMealsToday || {});
       merged.petStates = Object.assign({}, def.petStates, parsed.petStates || {});
+
       Object.keys(def.petStates).forEach((pid) => {
-        merged.petStates[pid] = Object.assign({}, def.petStates[pid], merged.petStates[pid] || {});
+        const ps = Object.assign({}, def.petStates[pid], merged.petStates[pid] || {});
+        if (ps.mealsToday && typeof ps.mealsToday === "object") {
+          ps.mealsToday = Object.assign(emptyMeals(), ps.mealsToday);
+        } else {
+          ps.mealsToday = emptyMeals();
+          if ((ps.fedToday || 0) >= 1) ps.mealsToday.morning = true;
+          if ((ps.fedToday || 0) >= 2) ps.mealsToday.afternoon = true;
+          if ((ps.fedToday || 0) >= 3) ps.mealsToday.evening = true;
+        }
+        ps.fedToday = countMeals(ps.mealsToday);
+        merged.petStates[pid] = ps;
       });
+
       merged.dailyGames = Object.assign({}, def.dailyGames, parsed.dailyGames || {});
       merged.dailyMissions = Object.assign(
         {},
         createDailyMissionsState(merged.lastDayKey || def.lastDayKey),
         parsed.dailyMissions || {}
       );
-      const validMissionIds = new Set(MISSION_POOL.map((m) => m.id));
       if (
         !Array.isArray(merged.dailyMissions.ids) ||
         merged.dailyMissions.ids.length !== 3 ||
@@ -432,6 +479,7 @@
         merged.dailyMissions = createDailyMissionsState(merged.lastDayKey || def.lastDayKey);
       }
       if (!Array.isArray(merged.dailyMissions.gamesPlayedSet)) merged.dailyMissions.gamesPlayedSet = [];
+
       merged.wildlife = Object.assign({}, def.wildlife, parsed.wildlife || {});
       const gpRaw = parsed.gamePrefs && typeof parsed.gamePrefs === "object" ? parsed.gamePrefs : {};
       merged.gamePrefs = {
@@ -501,6 +549,10 @@
   let activeGame = null;
   let careQuizFails = 0;
 
+  // 0-KB Web Audio Music Box runtime
+  let musicTimer = null;
+  let musicNoteIdx = 0;
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -533,6 +585,89 @@
     return "night";
   }
 
+  // ---------------- 0-KB WEB AUDIO GARDEN MUSIC BOX ----------------
+  function shouldMusicPlay() {
+    if (!isTabVisible || document.hidden || !state.musicOn) return false;
+    if (App().isSfxEnabled && !App().isSfxEnabled()) return false;
+    if (App().isRecordingNow && App().isRecordingNow()) return false;
+    if (App().isSpeechPlaying && App().isSpeechPlaying()) return false;
+    const gm = $("gameModal");
+    if (gm && !gm.classList.contains("hidden")) return false;
+    return true;
+  }
+
+  function playMusicBoxNote() {
+    if (!shouldMusicPlay()) return;
+    const ctx = App().getAudioContext ? App().getAudioContext() : null;
+    if (!ctx || ctx.state !== "running") return;
+
+    try {
+      const now = ctx.currentTime;
+      const freq = MUSIC_BOX_NOTES[musicNoteIdx % MUSIC_BOX_NOTES.length];
+      musicNoteIdx += 1;
+
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const overGain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.024, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.62);
+
+      overGain.gain.setValueAtTime(0.0001, now);
+      overGain.gain.linearRampToValueAtTime(0.006, now + 0.01);
+      overGain.gain.exponentialRampToValueAtTime(0.0002, now + 0.25);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      overGain.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      overtone.start(now);
+      osc.stop(now + 0.65);
+      overtone.stop(now + 0.28);
+    } catch (_) {}
+  }
+
+  function syncMusicBoxState(allowResumeCtx) {
+    const btn = $("gardenMusicBtn");
+    if (btn) {
+      btn.textContent = state.musicOn ? "🎵" : "🔇";
+      btn.classList.toggle("music-on", Boolean(state.musicOn));
+    }
+
+    if (!state.musicOn || !isTabVisible || document.hidden || (App().isSfxEnabled && !App().isSfxEnabled())) {
+      if (musicTimer) {
+        clearInterval(musicTimer);
+        musicTimer = null;
+      }
+      return;
+    }
+
+    const ctx = App().getAudioContext ? App().getAudioContext() : null;
+    if (allowResumeCtx && ctx && ctx.state === "suspended" && !(App().isRecordingNow && App().isRecordingNow())) {
+      ctx.resume().then(() => {
+        if (!musicTimer && shouldMusicPlay()) {
+          playMusicBoxNote();
+          musicTimer = setInterval(playMusicBoxNote, 680);
+        }
+      }).catch(() => {});
+    }
+
+    if (!musicTimer) {
+      if (ctx && ctx.state === "running") playMusicBoxNote();
+      musicTimer = setInterval(playMusicBoxNote, 680);
+    }
+  }
+
   function ensureOffscreenReady() {
     if (!Art()) return false;
     const w = Art().WORLD_W * Art().PX;
@@ -559,7 +694,6 @@
     }
   }
 
-  // Persistent red dot whenever any daily game bonus, mission, or sweep remains unclaimed!
   function countReadyClaims() {
     const dg = state.dailyGames || {};
     const pendingGames = ["cloze", "para", "listen", "spell", "sentence", "catchup"].filter((k) => !dg[k]).length;
@@ -584,27 +718,27 @@
     if (sulkingNames.length) {
       return {
         tone: "danger",
-        text: `😿 ${sulkingNames.join(", ")} popped next door for biscuits — open 🐾 Cat House to lure back with a quick quiz!`,
+        text: `😿 ${sulkingNames.join(", ")} went home after 2 unfed days — pass a 5/5 challenge in 🐾 Cat House to bring back!`,
       };
     }
     if (crankyNames.length) {
       return {
         tone: "alert",
-        text: `🍽️ ${crankyNames.join(", ")} looks peckish today! Tap a cat in your Tea Garden to feed.`,
+        text: `🍽️ ${crankyNames.join(", ")} is unhappy today! Tap to energize & feed with a 1-question quiz.`,
       };
     }
 
     const now = virtualNowMs(state.dayOffset);
-    const thirstyFlowers = state.plots.filter((pl) => {
+    const wiltedFlowers = state.plots.filter((pl) => {
       if (!pl || pl.type !== "flower") return false;
       const ret = App().getRetentionPct ? App().getRetentionPct(pl.wordId) : null;
-      return (ret !== null && ret < 70) || pl.expiresAtMs - now < 12 * 3600 * 1000;
+      return (pl.unwateredDays || 0) >= 1 || (ret !== null && ret < 70) || pl.expiresAtMs - now < 12 * 3600 * 1000;
     }).length;
 
-    if (thirstyFlowers > 0) {
+    if (wiltedFlowers > 0) {
       return {
         tone: "alert",
-        text: `💧 ${thirstyFlowers} Word Flower${thirstyFlowers === 1 ? "" : "s"} need Water-by-Recall in your Tea Garden!`,
+        text: `🥀 ${wiltedFlowers} Word Flower${wiltedFlowers === 1 ? "" : "s"} wilted — tap to Heal with a 1-question quiz!`,
       };
     }
 
@@ -640,6 +774,7 @@
     updateWeatherLabel();
     updateCheatClockBadge();
     refreshGamesHub();
+    syncMusicBoxState(false);
     checkAchievements(true);
     ensureOffscreenReady();
 
@@ -662,8 +797,10 @@
           cancelAnimationFrame(rafId);
           rafId = null;
         }
+        syncMusicBoxState(false);
       } else if (isTabVisible) {
         syncViewportSize();
+        syncMusicBoxState(true);
         if (!rafId) {
           lastFrameMs = performance.now();
           rafId = requestAnimationFrame(loop);
@@ -674,7 +811,10 @@
     if (App().registerGardenBridge) {
       App().registerGardenBridge({
         setActive,
-        syncTheme: updateWeatherLabel,
+        syncTheme: () => {
+          updateWeatherLabel();
+          syncMusicBoxState(false);
+        },
         syncDailyLifecycle,
         refreshGamesHub,
         trackMissionEvent,
@@ -711,6 +851,7 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
+          syncMusicBoxState(false);
           refreshGamesHub();
         },
         resetState: () => {
@@ -722,6 +863,7 @@
           renderResourceBar();
           updateWeatherLabel();
           updateCheatClockBadge();
+          syncMusicBoxState(false);
           refreshGamesHub();
         },
         hasPendingGifts,
@@ -729,7 +871,7 @@
     }
   }
 
-  // ---------------- DAY LIFECYCLE & TAMAGOTCHI ----------------
+  // ---------------- REALISTIC TAMAGOTCHI DAY LIFECYCLE ----------------
   function reconcileCalendarDay() {
     const todayKey = dayKeyFromMs(virtualNowMs(state.dayOffset));
     if (state.lastDayKey === todayKey) {
@@ -746,19 +888,20 @@
   function applyDayTransitions(daysElapsed, newDayKey) {
     const sulkedNames = [];
     const crankyNames = [];
+    let wiltedCount = 0;
 
     for (let d = 0; d < daysElapsed; d++) {
       state.unlockedPets.forEach((pid) => {
         const ps = state.petStates[pid];
         if (!ps || ps.sulking || !state.activePets.includes(pid)) return;
 
-        if (ps.fedToday <= 0) {
+        if ((ps.fedToday || 0) <= 0) {
           ps.unfedDays = (ps.unfedDays || 0) + 1;
-          ps.hunger = Math.max(8, ps.hunger - 30);
-          ps.fun = Math.max(15, ps.fun - 15);
+          ps.hunger = Math.max(10, ps.hunger - 35);
+          ps.fun = Math.max(15, ps.fun - 25);
+          ps.energy = Math.max(20, ps.energy - 25);
           ps.cranky = true;
           const petMeta = PET_CATALOG.find((x) => x.id === pid);
-          if (ps.unfedDays <= 3 && petMeta) crankyNames.push(petMeta.name);
 
           if (state.messes.length < 6) {
             state.messes.push({
@@ -768,11 +911,14 @@
             });
           }
 
-          if (ps.unfedDays > 3) {
+          if (ps.unfedDays >= 2) {
+            // 2-day neglect sends cat home until 5/5 random mini-game unlock!
             ps.sulking = true;
             ps.cranky = false;
             state.activePets = state.activePets.filter((id) => id !== pid);
             if (petMeta) sulkedNames.push(petMeta.name);
+          } else if (petMeta) {
+            crankyNames.push(petMeta.name);
           }
         } else {
           ps.unfedDays = 0;
@@ -780,17 +926,25 @@
           ps.energy = Math.min(100, ps.energy + 25);
         }
         ps.fedToday = 0;
+        ps.mealsToday = emptyMeals();
       });
 
       state.plots.forEach((pl) => {
         if (pl && pl.type === "flower") {
-          if (pl.wateredToday && pl.stage < 2) pl.stage = Math.min(2, pl.stage + 1);
+          if (pl.wateredToday) {
+            if (pl.stage < 2) pl.stage = Math.min(2, pl.stage + 1);
+            pl.unwateredDays = 0;
+          } else {
+            pl.unwateredDays = (pl.unwateredDays || 0) + 1;
+            wiltedCount += 1;
+          }
           pl.wateredToday = false;
         }
       });
     }
 
     state.lastDayKey = newDayKey;
+    state.bowlMealsToday = emptyMeals();
     state.dailyGames = { dayKey: newDayKey, cloze: false, para: false, listen: false, spell: false, sentence: false, catchup: false };
     state.dailyMissions = createDailyMissionsState(newDayKey);
     state.rain = Math.random() < 0.30;
@@ -805,17 +959,26 @@
 
     if (sulkedNames.length && App().showBulletin) {
       App().showBulletin(
-        `😿 ${sulkedNames.join(", ")} popped next door for biscuits! Lure back in Cat House with a quiz.`,
+        `😿 ${sulkedNames.join(", ")} went home after 2 unfed days! Pass a 5/5 challenge in 🐾 Cat House to bring back.`,
         "danger"
       );
     } else if (crankyNames.length && App().showBulletin) {
       App().showBulletin(
-        `🍽️ ${crankyNames[0]} looks peckish today! Tap a cat in the Tea Garden to feed.`,
+        `🍽️ ${crankyNames[0]} is unhappy today! Tap to energize with a 1-question quiz.`,
+        "alert"
+      );
+    } else if (wiltedCount > 0 && App().showBulletin) {
+      App().showBulletin(
+        `🥀 ${wiltedFlowersText(wiltedCount)} wilted overnight — tap to Heal with a 1-question quiz!`,
         "alert"
       );
     } else if (state.rain && App().showBulletin) {
       App().showBulletin(RAIN_PHRASES[Math.floor(Math.random() * RAIN_PHRASES.length)], "info");
     }
+  }
+
+  function wiltedFlowersText(cnt) {
+    return `${cnt} Word Flower${cnt === 1 ? "" : "s"}`;
   }
 
   function pruneExpiredFlowers() {
@@ -1097,13 +1260,17 @@
       renderResourceBar();
       updateWeatherLabel();
       renderFrame();
+      syncMusicBoxState(true);
       if (!rafId && !document.hidden) {
         lastFrameMs = performance.now();
         rafId = requestAnimationFrame(loop);
       }
-    } else if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+    } else {
+      syncMusicBoxState(false);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
       closeGardenDrawer();
       if (fullscreen) toggleFullscreen(false);
     }
@@ -1152,6 +1319,8 @@
     }
 
     const now = virtualNowMs(state.dayOffset);
+    const curMeal = getCurrentMealWindow();
+    const bowlFilled = Boolean(state.bowlMealsToday && state.bowlMealsToday[curMeal.key]);
     const activeToySlots = new Set(
       Object.values(runtimePets)
         .filter((p) => p.targetPlot >= 0 && p.action !== "walk")
@@ -1162,7 +1331,7 @@
       if (!pl) return null;
       if (pl.type === "flower") {
         const ret = App().getRetentionPct ? App().getRetentionPct(pl.wordId) : null;
-        const isWilting = (ret !== null && ret < 70) || pl.expiresAtMs - now < 12 * 3600 * 1000;
+        const isWilting = (pl.unwateredDays || 0) >= 1 || (ret !== null && ret < 70) || pl.expiresAtMs - now < 12 * 3600 * 1000;
         return {
           type: "flower",
           species: pl.species,
@@ -1174,6 +1343,7 @@
         type: "toy",
         key: pl.key,
         inUse: activeToySlots.has(idx),
+        filled: pl.key === "bowl" ? bowlFilled : false,
       };
     });
 
@@ -1211,6 +1381,7 @@
     let startCam = 0;
 
     canvas.addEventListener("pointerdown", (e) => {
+      syncMusicBoxState(true);
       if (activePointerId !== null) return;
       activePointerId = e.pointerId;
       moved = 0;
@@ -1311,7 +1482,7 @@
     closeGardenDrawer();
   }
 
-  // ---------------- IN-GARDEN 1-QUESTION LEARNING-POWERED CARE QUIZ ----------------
+  // ---------------- IN-GARDEN 1-QUESTION CARE QUIZ WITH UNIVERSAL [🔊]/[💬] ----------------
   function generateQuizPool() {
     const all = App().getWords ? App().getWords() : [];
     const fading = App().getFadingWords ? App().getFadingWords() : [];
@@ -1341,11 +1512,16 @@
     const choices = shuffle([item, ...dists]);
 
     const qHtml = isAudio
-      ? `<button class="audio-btn primary" id="cqAudioBtn" style="margin-bottom:6px;padding:6px 12px;width:100%;">🔊 Play British Audio</button>
-         <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">Pick the matching word:</div>`
+      ? `<div class="care-audio-row">
+           <button class="audio-btn primary" id="cqAudioBtn" style="flex:1;">🔊 Play Word</button>
+         </div>
+         <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">Hear carefully &amp; pick the exact word:</div>`
       : `<div class="care-quiz-word">
            <div><strong style="font-size:1.04rem;">${esc(item.word)}</strong> ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}</div>
-           ${item.wordAudio ? `<button class="gp-bubble-btn ico" id="cqAudioBtn" aria-label="Play word">🔊</button>` : ""}
+           <div style="display:flex;gap:4px;">
+             <button class="gp-bubble-btn ico" id="cqAudioBtn" aria-label="Play word">🔊</button>
+             ${item.ex ? `<button class="gp-bubble-btn ico" id="cqExBtn" aria-label="Play sentence">💬</button>` : ""}
+           </div>
          </div>`;
 
     panel.innerHTML = `
@@ -1375,6 +1551,9 @@
       const triggerPlay = () => App().playAudio && App().playAudio(item.wordAudio, $("cqAudioBtn"), item.word);
       $("cqAudioBtn").onclick = triggerPlay;
       if (isAudio) setTimeout(triggerPlay, 50);
+    }
+    if ($("cqExBtn")) {
+      $("cqExBtn").onclick = () => App().playAudio && App().playAudio(item.exAudio, $("cqExBtn"), item.ex);
     }
 
     panel.querySelectorAll("[data-cq-id]").forEach((btn) => {
@@ -1425,7 +1604,7 @@
     });
   }
 
-  // ---------------- IN-GARDEN OVERLAYS: FLOWERS, CATS, TOYS & POSTCARD ----------------
+  // ---------------- IN-GARDEN OVERLAYS: FLOWERS, MEAL BOWL, CATS & POSTCARD ----------------
   function closeGardenDrawer() {
     activePlotIdx = -1;
     const panel = $("gardenPanel");
@@ -1530,12 +1709,13 @@
       const allWords = App().getWords ? App().getWords() : [];
       const wordObj = allWords.find((w) => w.id === plot.wordId);
       const ret = App().getRetentionPct ? App().getRetentionPct(plot.wordId) : null;
-      const needsBoost = plot.stage < 2 || (ret !== null && ret < 80);
+      const isWilted = (plot.unwateredDays || 0) >= 1;
+      const needsBoost = isWilted || plot.stage < 2 || (ret !== null && ret < 80);
 
       panel.innerHTML = `
         <div class="gp-bubble-bar">
           ${needsBoost
-            ? `<button class="gp-bubble-btn primary" id="waterFlowerBtn">💧 Water</button>`
+            ? `<button class="gp-bubble-btn primary" id="waterFlowerBtn">${isWilted ? "🥀 Heal" : "💧 Water"}</button>`
             : `<button class="gp-bubble-btn" disabled>🌸 Bloomed</button>`}
           ${wordObj ? `<button class="gp-bubble-btn ico" id="flAudioBtn" aria-label="Play word">🔊</button>` : ""}
           ${wordObj && wordObj.ex ? `<button class="gp-bubble-btn ico" id="flExBtn" aria-label="Play sentence">💬</button>` : ""}
@@ -1545,7 +1725,7 @@
         </div>
         <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
-            <span>${sp.ico}</span>
+            <span>${isWilted ? "🥀" : sp.ico}</span>
             <strong style="font-size:1.05rem;">${esc(plot.word)}</strong>
             ${wordObj && wordObj.ipa ? `<span class="ipa-part">${esc(wordObj.ipa)}</span>` : ""}
             <span class="flower-timer-pill">⏳ ${remStr}</span>
@@ -1565,7 +1745,7 @@
       }
       if (needsBoost && $("waterFlowerBtn")) {
         $("waterFlowerBtn").onclick = () => {
-          startCareQuiz("💧 Water " + plot.word, () => {
+          startCareQuiz((isWilted ? "🥀 Heal " : "💧 Water ") + plot.word, () => {
             waterFlower(idx);
           }, "", true, wordObj || null);
         };
@@ -1581,6 +1761,48 @@
 
     if (plot.type === "toy") {
       const toy = TOY_SHOP.find((t) => t.key === plot.key) || TOY_SHOP[0];
+      if (plot.key === "bowl") {
+        const meal = getCurrentMealWindow();
+        const filled = Boolean(state.bowlMealsToday && state.bowlMealsToday[meal.key]);
+        const mealPips = MEAL_WINDOWS.map((m) => {
+          const ok = state.bowlMealsToday && state.bowlMealsToday[m.key];
+          return `<span class="feed-pip ${ok ? "filled" : ""}" title="${m.label}">${m.ico}</span>`;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="gp-bubble-bar">
+            <button class="gp-bubble-btn primary" id="fillBowlBtn" ${filled ? "disabled" : ""}>
+              ${filled ? `${meal.ico} Bowl Full!` : `${meal.ico} Fill ${meal.label}`}
+            </button>
+            <button class="gp-bubble-btn" id="packToyBtn">📦 Pick Up</button>
+            <span class="gp-bubble-spacer"></span>
+            <button class="gp-close" id="gpCloseBtn" aria-label="Close">✕</button>
+          </div>
+          <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+            <div style="font-weight:800;font-size:0.86rem;">🥣 Shared Milk &amp; Biscuit Bowl <span class="feed-pips">${mealPips}</span></div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:3px;">
+              ${filled
+                ? `All roaming cats enjoyed ${meal.label}! Next window: ${meal.nextLabel}.`
+                : `Pass a 1-question quiz to serve ${meal.label} for ALL roaming cats at once!`}
+            </div>
+          </div>
+        `;
+        $("gpCloseBtn").onclick = closeGardenDrawer;
+        if (!filled && $("fillBowlBtn")) {
+          $("fillBowlBtn").onclick = () => {
+            startCareQuiz(`${meal.ico} Serve ${meal.label} Bowl`, () => {
+              fillSharedBowl(idx, meal);
+            });
+          };
+        }
+        $("packToyBtn").onclick = () => {
+          state.plots[idx] = null;
+          saveState();
+          closeGardenDrawer();
+        };
+        return;
+      }
+
       panel.innerHTML = `
         <div class="gp-bubble-bar">
           <button class="gp-bubble-btn" id="packToyBtn">📦 Pick Up Toy</button>
@@ -1621,6 +1843,7 @@
       def: chosen.def,
       stage: 0,
       wateredToday: false,
+      unwateredDays: 0,
       plantedDayMs: now,
       expiresAtMs: now + FLOWER_TTL_MS,
     };
@@ -1637,12 +1860,42 @@
     if (!pl || pl.type !== "flower") return;
     pl.stage = 2;
     pl.wateredToday = true;
+    pl.unwateredDays = 0;
     pl.expiresAtMs = virtualNowMs(state.dayOffset) + FLOWER_TTL_MS;
     saveState();
     renderResourceBar();
     checkAchievements();
     if (App().refreshViews) App().refreshViews();
     if (App().playSfx) App().playSfx("water");
+    openPlotDrawer(idx);
+  }
+
+  function fillSharedBowl(idx, meal) {
+    state.bowlMealsToday = state.bowlMealsToday || emptyMeals();
+    state.bowlMealsToday[meal.key] = true;
+    let fedAny = 0;
+    state.activePets.forEach((pid) => {
+      const ps = state.petStates[pid];
+      if (!ps) return;
+      ps.mealsToday = ps.mealsToday || emptyMeals();
+      if (!ps.mealsToday[meal.key]) {
+        ps.mealsToday[meal.key] = true;
+        ps.fedToday = countMeals(ps.mealsToday);
+        ps.unfedDays = 0;
+        ps.cranky = false;
+        ps.hunger = Math.min(100, ps.hunger + 35);
+        ps.energy = Math.min(100, ps.energy + 20);
+        ps.fun = Math.min(100, ps.fun + 20);
+        fedAny += 1;
+      }
+      if (runtimePets[pid]) runtimePets[pid].boopTimer = 2.4;
+    });
+    state.stats.petsFedTotal = (state.stats.petsFedTotal || 0) + fedAny;
+    saveState();
+    renderResourceBar();
+    checkAchievements();
+    if (App().playSfx) App().playSfx("good");
+    if (App().showBulletin) App().showBulletin(`${meal.ico} Shared Bowl filled! All roaming cats enjoyed ${meal.label}.`, "info");
     openPlotDrawer(idx);
   }
 
@@ -1671,15 +1924,29 @@
     const meta = PET_CATALOG.find((p) => p.id === petId);
     const ps = state.petStates[petId];
     if (!meta || !ps) return;
+    ps.mealsToday = ps.mealsToday || emptyMeals();
 
-    const pips = [0, 1, 2].map((i) => `<span class="feed-pip ${i < ps.fedToday ? "filled" : ""}">🐟</span>`).join("");
+    const meal = getCurrentMealWindow();
+    const fedThisWindow = Boolean(ps.mealsToday[meal.key]);
+    const isCranky = Boolean(ps.cranky);
+    const canFeedOrEnergize = isCranky || !fedThisWindow;
+
+    const pips = MEAL_WINDOWS.map((m) => {
+      const filled = ps.mealsToday[m.key];
+      return `<span class="feed-pip ${filled ? "filled" : ""}" title="${m.label}">${m.ico}</span>`;
+    }).join("");
+
     const diaryIdx = (ps.fedToday + new Date().getMinutes()) % meta.diary.length;
     const diaryLine = meta.diary[diaryIdx];
 
+    let feedBtnLabel = `${meal.ico} ${meal.label}`;
+    if (isCranky) feedBtnLabel = "🥣 Energize";
+    else if (fedThisWindow) feedBtnLabel = `${meal.ico} Fed! Next: ${meal.nextLabel}`;
+
     panel.innerHTML = `
       <div class="gp-bubble-bar">
-        <button class="gp-bubble-btn primary" id="feedInspectBtn" ${ps.fedToday >= 3 ? "disabled" : ""}>
-          ${ps.fedToday >= 3 ? "✨ Full 3/3" : "🐟 Feed"}
+        <button class="gp-bubble-btn primary" id="feedInspectBtn" ${canFeedOrEnergize ? "" : "disabled"}>
+          ${feedBtnLabel}
         </button>
         <button class="gp-bubble-btn ico" id="petCuddleBtn" aria-label="Chin scratch">💕</button>
         <button class="gp-bubble-btn ico" id="petHomeBtn" aria-label="Send home to rest">🏠</button>
@@ -1692,9 +1959,11 @@
           <div style="font-weight:800;font-size:0.9rem;">
             ${meta.name} <span class="cat-trait-pill">${meta.trait}</span>
           </div>
-          <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">${meta.breed}</div>
+          <div style="font-size:0.74rem;color:var(--muted);font-weight:700;">
+            ${isCranky ? "😿 Unhappy (1d unfed) — quiz to energize!" : meta.breed}
+          </div>
           <div style="font-size:0.76rem;font-weight:800;margin-top:1px;">
-            Care: <span class="feed-pips">${pips}</span>
+            Meals: <span class="feed-pips">${pips}</span>
             ${ps.fedToday >= 3 ? `<span style="color:var(--accent);margin-left:3px;">✨</span>` : ""}
           </div>
         </div>
@@ -1722,12 +1991,15 @@
     if (Art() && Art().drawPetPortrait) Art().drawPetPortrait($("inspectPetCanvas"), petId);
     $("gpCloseBtn").onclick = closeGardenDrawer;
 
-    $("feedInspectBtn").onclick = () => {
-      startCareQuiz("🐟 Feed " + meta.name, () => {
-        feedPet(petId);
-        openPetInspectDrawer(petId);
-      });
-    };
+    if (canFeedOrEnergize) {
+      $("feedInspectBtn").onclick = () => {
+        const title = isCranky ? `🥣 Energize ${meta.name}` : `${meal.ico} Feed ${meta.name} (${meal.label})`;
+        startCareQuiz(title, () => {
+          feedPet(petId, meal);
+          openPetInspectDrawer(petId);
+        });
+      };
+    }
 
     $("petCuddleBtn").onclick = () => {
       ps.fun = Math.min(100, ps.fun + 15);
@@ -1748,20 +2020,26 @@
     };
   }
 
-  function feedPet(petId) {
+  function feedPet(petId, mealObj) {
     const ps = state.petStates[petId];
-    if (!ps || ps.fedToday >= 3) return;
-    ps.fedToday += 1;
+    if (!ps) return;
+    const meal = mealObj || getCurrentMealWindow();
+    ps.mealsToday = ps.mealsToday || emptyMeals();
+    if (!ps.mealsToday[meal.key]) {
+      ps.mealsToday[meal.key] = true;
+    }
+    ps.fedToday = countMeals(ps.mealsToday);
     ps.unfedDays = 0;
     ps.cranky = false;
     ps.hunger = Math.min(100, ps.hunger + 35);
-    ps.fun = Math.min(100, ps.fun + 15);
+    ps.energy = Math.min(100, ps.energy + 25);
+    ps.fun = Math.min(100, ps.fun + 20);
     state.stats.petsFedTotal = (state.stats.petsFedTotal || 0) + 1;
 
     if (ps.fedToday === 3) {
       if (App().showBulletin) {
         const meta = PET_CATALOG.find((x) => x.id === petId);
-        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} reached 3× care & gained a Sparkle Aura!`, "info");
+        App().showBulletin(`✨ ${meta ? meta.name : "Kitty"} enjoyed all 3 daily meals & gained a Sparkle Aura!`, "info");
       }
       if (App().confetti) App().confetti();
     }
@@ -1775,11 +2053,16 @@
 
   function lurePet(petId) {
     const ps = state.petStates[petId];
+    const meal = getCurrentMealWindow();
     ps.sulking = false;
     ps.cranky = false;
     ps.unfedDays = 0;
+    ps.mealsToday = emptyMeals();
+    ps.mealsToday[meal.key] = true;
     ps.fedToday = 1;
-    ps.hunger = 80;
+    ps.hunger = 85;
+    ps.energy = 85;
+    ps.fun = 85;
     const cap = getMaxActiveCats();
     if (state.activePets.length < cap && !state.activePets.includes(petId)) {
       state.activePets.push(petId);
@@ -1787,7 +2070,8 @@
     saveState();
     syncRuntimePets();
     renderResourceBar();
-    if (App().playSfx) App().playSfx("purr");
+    if (App().playSfx) App().playSfx("levelup");
+    if (App().confetti) App().confetti();
   }
 
   function sweepMessAt(idx) {
@@ -1800,7 +2084,61 @@
     if (App().playSfx) App().playSfx("tap");
   }
 
-  // ---------------- CAT HOUSE, CATCH-UP, DAILY MISSIONS & ACHIEVEMENTS ----------------
+  // ---------------- CAT HOUSE + 5/5 RANDOM MINI-GAME UNLOCK CHALLENGE ----------------
+  function startCatUnlockChallenge(petId) {
+    if (App().pausePodcast) App().pausePodcast();
+    const all = App().getWords ? App().getWords() : [];
+    const meta = PET_CATALOG.find((x) => x.id === petId);
+    const catName = meta ? meta.name : "Cat";
+    if (all.length < 4) {
+      lurePet(petId);
+      if (App().showBulletin) App().showBulletin(`🐱 ${catName} trotted back home!`, "info");
+      return;
+    }
+
+    const pool = shuffle(all);
+    const items = [];
+    const modes = [];
+    const subModes = ["cloze", "para", "listen", "spell"];
+
+    for (let k = 0; k < 5; k++) {
+      let chosenMode = subModes[Math.floor(Math.random() * subModes.length)];
+      let cand = pool.find((w) => {
+        if (items.some((x) => x.id === w.id)) return false;
+        if (chosenMode === "cloze") return w.ex && blankWordInSentence(w.ex, w.word).found;
+        if (chosenMode === "para") return Boolean(w.para);
+        if (chosenMode === "listen" || chosenMode === "spell") return w.word && !w.word.includes(" ");
+        return true;
+      });
+      if (!cand) {
+        chosenMode = "para";
+        cand = pool.find((w) => w.para && !items.some((x) => x.id === w.id)) || pool[k % pool.length];
+        if (!cand.para) chosenMode = "spell";
+      }
+      items.push(cand);
+      modes.push(chosenMode);
+    }
+
+    $("gameModal").classList.remove("hidden");
+    $("gameModalTitle").textContent = `🔓 5/5 Rescue: ${catName}`;
+    activeGame = {
+      mode: modes[0],
+      mixedModes: modes,
+      rescuePetId: petId,
+      launchType: "cat_rescue",
+      isCatchup: true,
+      items,
+      allWords: all,
+      idx: 0,
+      score: 0,
+      combo: 0,
+      answered: false,
+      lastSpellGuess: "",
+    };
+    syncMusicBoxState(false);
+    renderGameQuestion();
+  }
+
   function openPetHouseModal() {
     const modal = $("catRosterModal");
     const body = $("catRosterBody");
@@ -1809,28 +2147,34 @@
     if ($("catRosterTitle")) $("catRosterTitle").textContent = "🐾 Tea-Garden Cat House";
 
     const cap = getMaxActiveCats();
+    const meal = getCurrentMealWindow();
+
     const cards = PET_CATALOG.map((pet) => {
       const ps = state.petStates[pet.id];
+      ps.mealsToday = ps.mealsToday || emptyMeals();
       const unlocked = state.unlockedPets.includes(pet.id);
       const isActive = state.activePets.includes(pet.id);
       const sulking = ps.sulking;
+      const canFeedNow = ps.cranky || !ps.mealsToday[meal.key];
 
       let stateTxt = "Locked";
       let btnHtml = `<button class="cat-btn" data-unlock-pet="${pet.id}" ${state.hearts < pet.cost ? "disabled" : ""}>❤️ Adopt (${pet.cost})</button>`;
 
       if (sulking) {
-        stateTxt = "😿 At Neighbour's";
-        btnHtml = `<button class="cat-btn lure" data-lure-pet="${pet.id}">🐟 Quiz to Lure</button>`;
+        stateTxt = "😿 Went Home (2d unfed)";
+        btnHtml = `<button class="cat-btn lure" data-lure-pet="${pet.id}">🔓 5/5 Challenge</button>`;
       } else if (unlocked) {
-        stateTxt = isActive
-          ? (ps.fedToday >= 3 ? "✨ Sparkling Outside" : "🌿 Roaming Lawn")
-          : "🛋️ Napping Indoors";
+        stateTxt = ps.cranky
+          ? "😿 Unhappy (1d unfed)"
+          : isActive
+            ? (ps.fedToday >= 3 ? "✨ Sparkling Outside" : "🌿 Roaming Lawn")
+            : "🛋️ Napping Indoors";
         btnHtml = `
           <div style="display:flex;gap:4px;width:100%;">
             <button class="cat-btn ${isActive ? "secondary" : ""}" data-toggle-pet="${pet.id}">
               ${isActive ? "Rest" : "Let Out"}
             </button>
-            ${isActive ? `<button class="cat-btn" data-feed-card="${pet.id}" ${ps.fedToday >= 3 ? "disabled" : ""}>🐟</button>` : ""}
+            ${isActive ? `<button class="cat-btn" data-feed-card="${pet.id}" ${canFeedNow ? "" : "disabled"}>${ps.cranky ? "🥣" : meal.ico}</button>` : ""}
           </div>`;
       }
 
@@ -1847,7 +2191,7 @@
 
     body.innerHTML = `
       <p style="font-size:0.78rem;color:var(--muted);margin-bottom:4px;">
-        Collect all 10 British Tea-Garden cats (up to ${cap} roaming; adjustable in Advanced Controls).
+        Collect all 10 British Tea-Garden cats (up to ${cap} roaming). Current window: ${meal.ico} ${meal.label}.
       </p>
       <div class="cat-roster-grid">${cards}</div>
     `;
@@ -1895,22 +2239,19 @@
     body.querySelectorAll("[data-lure-pet]").forEach((b) => {
       b.onclick = () => {
         const pid = b.dataset.lurePet;
-        const meta = PET_CATALOG.find((x) => x.id === pid);
         modal.classList.add("hidden");
-        startCareQuiz("🐟 Lure " + (meta ? meta.name : "Cat"), () => {
-          lurePet(pid);
-          closeGardenDrawer();
-          if (App().showBulletin) App().showBulletin(`🐱 ${meta ? meta.name : "Kitty"} trotted happily back home!`, "info");
-        });
+        startCatUnlockChallenge(pid);
       };
     });
     body.querySelectorAll("[data-feed-card]").forEach((b) => {
       b.onclick = () => {
         const pid = b.dataset.feedCard;
         const meta = PET_CATALOG.find((x) => x.id === pid);
+        const ps = state.petStates[pid];
+        const title = ps && ps.cranky ? `🥣 Energize ${meta ? meta.name : "Cat"}` : `${meal.ico} Feed ${meta ? meta.name : "Cat"} (${meal.label})`;
         modal.classList.add("hidden");
-        startCareQuiz("🐟 Feed " + (meta ? meta.name : "Cat"), () => {
-          feedPet(pid);
+        startCareQuiz(title, () => {
+          feedPet(pid, meal);
           openPetInspectDrawer(pid);
         });
       };
@@ -2142,11 +2483,11 @@
     const sInfo = typeof Art().getSeasonInfo === "function"
       ? Art().getSeasonInfo(virtualNowMs(state.dayOffset))
       : { seasonLabel: "🌿 Garden", holidayLabel: "" };
+    const meal = getCurrentMealWindow();
     const base = TIME_LABELS[tod] || TIME_LABELS.day;
     const hol = sInfo.holidayLabel ? ` · ${sInfo.holidayLabel}` : "";
     const rainTag = state.rain ? " · 🌧️ Drizzle" : "";
-    const autoTag = state.skyMode === "auto" ? " (Auto)" : "";
-    pill.textContent = `${sInfo.seasonLabel}${hol} · ${base}${autoTag}${rainTag}`;
+    pill.textContent = `${sInfo.seasonLabel}${hol} · ${base} · ${meal.ico}${rainTag}`;
   }
 
   function toggleFullscreen(force) {
@@ -2160,7 +2501,7 @@
     }, 30);
   }
 
-  // ---------------- TAB 3: GAMES, CATCH-UP LAUNCH & MISTAKE DIFF ----------------
+  // ---------------- TAB 3: GAMES, CATCH-UP & UNIVERSAL [🔊]/[💬] REPLAY ----------------
   function updateGameBadges() {
     const dg = state.dailyGames || {};
     const setTag = (id, claimed) => {
@@ -2439,6 +2780,7 @@
       answered: false,
       lastSpellGuess: "",
     };
+    syncMusicBoxState(false);
     renderGameQuestion();
   }
 
@@ -2472,6 +2814,7 @@
       answered: false,
       lastSpellGuess: "",
     };
+    syncMusicBoxState(false);
     renderGameQuestion();
   }
 
@@ -2536,6 +2879,7 @@
       lastSpellGuess: "",
     };
 
+    syncMusicBoxState(false);
     renderGameQuestion();
   }
 
@@ -2548,6 +2892,10 @@
     if (g.idx >= total) {
       finishMiniGame();
       return;
+    }
+
+    if (Array.isArray(g.mixedModes) && g.mixedModes[g.idx]) {
+      g.mode = g.mixedModes[g.idx];
     }
 
     const item = g.items[g.idx];
@@ -2634,6 +2982,10 @@
           ${item.pos ? `<span class="pos-tag ${posClass(item.pos)}">${esc(item.pos)}</span>` : ""}
           ${item.ipa ? `<span class="ipa-part">${esc(item.ipa)}</span>` : ""}
         </div>
+        <div style="display:flex;justify-content:center;gap:6px;margin:7px 0;">
+          <button class="audio-btn primary ico-only" id="paraPlayWord" aria-label="Play word">🔊</button>
+          ${item.ex ? `<button class="audio-btn ico-only" id="paraPlayEx" aria-label="Play sentence">💬</button>` : ""}
+        </div>
         <div class="quiz-sub-zh">Pick the closest IELTS Band 7.5 paraphrase (${esc(item.def)})</div>
       </div>
       <div class="quiz-options">
@@ -2642,6 +2994,13 @@
       <div class="quiz-feedback hidden" id="qFeedback"></div>
       <button class="next-q-btn hidden" id="qNextBtn">Next →</button>
     `;
+
+    if ($("paraPlayWord")) {
+      $("paraPlayWord").onclick = () => App().playAudio && App().playAudio(item.wordAudio, $("paraPlayWord"), item.word);
+    }
+    if ($("paraPlayEx")) {
+      $("paraPlayEx").onclick = () => App().playAudio && App().playAudio(item.exAudio, $("paraPlayEx"), item.ex);
+    }
 
     wireMcqHandlers(body, item, (chosenId) => chosenId === item.id, () => {
       if (App().playAudio) App().playAudio(item.wordAudio, null, item.word);
@@ -2811,8 +3170,11 @@
 
     body.innerHTML = `
       <div class="quiz-prompt-box">
-        <div style="font-weight:800;font-size:0.98rem;margin-bottom:4px;">${esc(item.word)} · ${esc(item.def)}</div>
-        ${item.ex ? `<button class="audio-btn primary" id="spListenBtn" style="margin-top:4px;">💬 Hear Sentence</button>` : ""}
+        <div style="font-weight:800;font-size:0.98rem;margin-bottom:6px;">${esc(item.word)} · ${esc(item.def)}</div>
+        <div style="display:flex;justify-content:center;gap:6px;">
+          <button class="audio-btn primary ico-only" id="spWordBtn" aria-label="Hear word">🔊</button>
+          ${item.ex ? `<button class="audio-btn primary" id="spListenBtn">💬 Hear Sentence</button>` : ""}
+        </div>
       </div>
       <div class="sp-tray" id="spTray"></div>
       <div class="sp-pool" id="spPool"></div>
@@ -2825,6 +3187,9 @@
     `;
 
     paint();
+    if ($("spWordBtn")) {
+      $("spWordBtn").onclick = () => App().playAudio && App().playAudio(item.wordAudio, $("spWordBtn"), item.word);
+    }
     if ($("spListenBtn")) {
       $("spListenBtn").onclick = () => App().playAudio && App().playAudio(item.exAudio, $("spListenBtn"), item.ex);
     }
@@ -2881,29 +3246,47 @@
     fb.classList.remove("hidden", "correct", "wrong");
     fb.classList.add(ok ? "correct" : "wrong");
 
+    const replayRowHtml = `
+      <div style="display:flex;justify-content:center;gap:6px;margin-top:7px;">
+        <button class="audio-btn primary ico-only" id="fbPlayWord" aria-label="Play word">🔊</button>
+        ${item.ex ? `<button class="audio-btn ico-only" id="fbPlayEx" aria-label="Play sentence">💬</button>` : ""}
+      </div>
+    `;
+
     if (activeGame.mode === "sentence") {
       fb.innerHTML = ok
-        ? `<strong>✅ Perfect sentence!</strong><div style="font-weight:700;margin-top:4px;color:var(--ink);">${esc(item.ex)}</div>`
+        ? `<strong>✅ Perfect sentence!</strong><div style="font-weight:700;margin-top:4px;color:var(--ink);">${esc(item.ex)}</div>${replayRowHtml}`
         : `<strong>❌ Out of order (red bubbles are misplaced)</strong>
            <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Correct sentence:</div>
-           <div style="font-weight:800;margin-top:2px;color:var(--ink);">${esc(item.ex)}</div>`;
+           <div style="font-weight:800;margin-top:2px;color:var(--ink);">${esc(item.ex)}</div>
+           ${replayRowHtml}`;
     } else if (activeGame.mode === "spell") {
       const diffHtml = !ok ? buildSpellingDiffHtml(activeGame.lastSpellGuess, item.word) : "";
       fb.innerHTML = ok
         ? `<strong>✅ Exact spelling!</strong>
            <div><b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
-           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}`
+           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}
+           ${replayRowHtml}`
         : `<strong>❌ Not quite — check red/missing letters:</strong>
            ${diffHtml}
            <div>Correct: <b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
-           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}`;
+           ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}
+           ${replayRowHtml}`;
     } else {
       fb.innerHTML = `
         <strong>${ok ? "✅ Spot on!" : "❌ Not quite — Answer:"}</strong>
         <div><b>${esc(item.word)}</b> ${esc(item.ipa || "")} — ${esc(item.def)}</div>
         ${item.para ? `<div style="font-size:0.78rem;color:var(--accent-ink);margin-top:2px;">⇄ ${esc(item.para)}</div>` : ""}
         ${item.ex ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${esc(item.ex)}</div>` : ""}
+        ${replayRowHtml}
       `;
+    }
+
+    if ($("fbPlayWord")) {
+      $("fbPlayWord").onclick = () => App().playAudio && App().playAudio(item.wordAudio, $("fbPlayWord"), item.word);
+    }
+    if ($("fbPlayEx")) {
+      $("fbPlayEx").onclick = () => App().playAudio && App().playAudio(item.exAudio, $("fbPlayEx"), item.ex);
     }
 
     if (onAfterAnswer) onAfterAnswer();
@@ -2922,10 +3305,50 @@
     const total = g.items.length;
     const ratio = g.score / Math.max(1, total);
     const pct = Math.round(ratio * 100);
-    const passedBar = ratio >= DAILY_BONUS_MIN_RATIO;
-    const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     $("gameModalBar").style.width = "100%";
 
+    // Dedicated 5/5 Cat Return Challenge Finish Screen!
+    if (g.launchType === "cat_rescue" && g.rescuePetId) {
+      const petMeta = PET_CATALOG.find((x) => x.id === g.rescuePetId);
+      const catName = petMeta ? petMeta.name : "Kitty";
+      const wonAll = g.score === total;
+
+      if (wonAll) {
+        lurePet(g.rescuePetId);
+        if (App().showBulletin) App().showBulletin(`🎉 5/5! ${catName} trotted right back to your Tea Garden!`, "info");
+      } else if (App().playSfx) {
+        App().playSfx("bad");
+      }
+
+      $("gameModalBody").innerHTML = `
+        <div class="quiz-prompt-box" style="padding:20px 14px;">
+          <div style="font-size:2.4rem;margin-bottom:6px;">${wonAll ? "🐱✨" : "😿"}</div>
+          <h3 style="font-size:1.18rem;margin-bottom:4px;">${wonAll ? `Welcome back, ${catName}!` : `Score: ${g.score} / ${total}`}</h3>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">
+            ${wonAll
+              ? `5/5 perfect! ${catName} is fed, happy, and roaming your lawn again.`
+              : `You need all 5/5 correct to bring ${catName} back from the neighbour's!`}
+          </p>
+        </div>
+        ${!wonAll ? `<button class="next-q-btn" id="retryGameBtn" style="margin-bottom:7px;">🔁 Try 5/5 Challenge Again</button>` : ""}
+        <button class="${!wonAll ? "cat-btn secondary" : "next-q-btn"}" id="finishCloseGameBtn" style="${!wonAll ? "padding:10px;border-radius:13px;font-size:0.9rem;" : ""}">
+          Back to Tea Garden 🐾
+        </button>
+      `;
+
+      if ($("retryGameBtn")) {
+        $("retryGameBtn").onclick = () => startCatUnlockChallenge(g.rescuePetId);
+      }
+      $("finishCloseGameBtn").onclick = () => {
+        $("gameModal").classList.add("hidden");
+        activeGame = null;
+        syncMusicBoxState(true);
+      };
+      return;
+    }
+
+    const passedBar = ratio >= DAILY_BONUS_MIN_RATIO;
+    const neededScore = Math.ceil(total * DAILY_BONUS_MIN_RATIO);
     const dailyKey = g.isCatchup ? "catchup" : g.mode;
     let heartBonus = 0;
     const missedDailyBonus = !state.dailyGames[dailyKey] && !passedBar;
@@ -2984,6 +3407,7 @@
       $("gameModal").classList.add("hidden");
       activeGame = null;
       refreshGamesHub();
+      syncMusicBoxState(true);
     };
   }
 
@@ -3002,6 +3426,7 @@
         $("gameModal").classList.add("hidden");
         activeGame = null;
         refreshGamesHub();
+        syncMusicBoxState(true);
       };
     }
 
@@ -3011,6 +3436,15 @@
       $("catRosterModal").addEventListener("click", (e) => {
         if (e.target === $("catRosterModal")) $("catRosterModal").classList.add("hidden");
       });
+    }
+
+    if ($("gardenMusicBtn")) {
+      $("gardenMusicBtn").onclick = () => {
+        state.musicOn = !state.musicOn;
+        saveState();
+        syncMusicBoxState(true);
+        if (App().playSfx) App().playSfx("tap");
+      };
     }
 
     if ($("weatherToggleBtn")) {
